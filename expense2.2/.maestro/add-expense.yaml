@@ -1,0 +1,14 @@
+appId: com.expenseflow.app
+---
+- launchApp: { clearState: true }
+- tapOn: "Continue"
+- tapOn: "Continue"
+- tapOn: "Start tracking"
+- tapOn: { text: "Expense", index: 0 }
+- tapOn: "Amount"
+- inputText: "250"
+- hideKeyboard
+- tapOn: "Food"
+- scrollUntilVisible: { element: "Save" }
+- tapOn: "Save"
+- assertVisible: ".*250.00.*"

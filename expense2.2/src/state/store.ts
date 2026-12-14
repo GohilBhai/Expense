@@ -1,0 +1,85 @@
+import { create } from 'zustand';
+import type { Account, Budget, Category, Db, Recurring, Txn } from '../db/types';
+import * as repo from '../db/repo';
+import { migrate } from '../db/schema';
+import { budgetStatus, crossed, totals } from '../domain/calc';
+import { addMonths, fromISO, monthRange, today } from '../domain/dates';
+import { Currency, formatMoney } from '../domain/money';
+import { occurrence } from '../domain/recurrence';
+import { notifyNow, scheduleReminders } from '../services/notify';
+
+interface State {
+  ready: boolean;
+  error: string | null;
+  txns: Txn[]; categories: Category[]; accounts: Account[]; budgets: Budget[]; recurring: Recurring[];
+  settings: Record<string, string>;
+  alerts: { key: string; title: string; body: string; createdAt: string }[];
+  init(open: () => Promise<Db>): Promise<void>;
+  /** Run a database change, then reload. Errors propagate to the caller. */
+  mutate(fn: (db: Db) => Promise<unknown>): Promise<void>;
+  db: Db | null;
+}
+
+export const useStore = create<State>((set, get) => ({
+  ready: false, error: null, db: null, txns: [], categories: [], accounts: [], budgets: [], recurring: [], settings: {}, alerts: [],
+  async init(open) {
+    try {
+      const db = await open();
+      await migrate(db);
+      set({ db });
+      await get().mutate((d) => repo.processRecurring(d, today()));
+      set({ ready: true, error: null });
+    } catch {
+      set({ error: 'Your data could not be opened. Close and reopen the app. Nothing has been deleted.' });
+    }
+  },
+  async mutate(fn) {
+    const db = get().db!;
+    await fn(db);
+    const [txns, categories, accounts, budgets, recurring, settings] = await Promise.all([
+      repo.listTxns(db), repo.listCategories(db), repo.listAccounts(db), repo.listBudgets(db), repo.listRecurring(db), repo.getSettings(db),
+    ]);
+    set({ txns, categories, accounts, budgets, recurring, settings });
+    // Alerts must never make a successful save look like it failed.
+    await refreshAlerts().catch(() => {});
+  },
+}));
+
+async function refreshAlerts() {
+  const { db, txns, budgets, categories, recurring, settings } = useStore.getState();
+  if (!db) return;
+  const cur = currencyOf(settings);
+  const startDay = startDayOf(settings);
+  const enabled = settings.notify === '1';
+  for (const b of budgets) {
+    const s = budgetStatus(b, txns, today(), startDay);
+    if (today() < s.range.from || today() > s.range.to) continue;
+    const hit = crossed(s.percent, thresholdsOf(settings));
+    if (!hit) continue;
+    const key = `${b.id}:${s.range.from}:${hit}`;
+    if ((await db.all('SELECT key FROM notifications WHERE key=?', [key])).length) continue;
+    const name = categories.find((c) => c.id === b.categoryId)?.name ?? 'Overall';
+    const title = hit >= 100 ? `${name} budget exceeded` : `${name} budget ${hit}% used`;
+    const body = `${formatMoney(s.spent, cur)} of ${formatMoney(b.amount, cur)} spent`;
+    await db.run('INSERT INTO notifications VALUES (?,?,?,?)', [key, title, body, new Date().toISOString()]);
+    if (enabled) await notifyNow(title, body);
+  }
+  useStore.setState({ alerts: await db.all('SELECT * FROM notifications ORDER BY createdAt DESC LIMIT 50') });
+  if (!enabled) return scheduleReminders([]);
+  const at = (d: string) => { const x = fromISO(d); x.setHours(9, 0, 0, 0); return x; };
+  // Lock-screen text deliberately carries no amounts.
+  const items = recurring.filter((r) => r.active).flatMap((r) =>
+    [0, 1, 2].map((i) => ({ title: 'Payment due', body: r.description || 'A recurring entry is due today', at: at(occurrence(r, r.count + i)) })));
+  const nextMonth = addMonths(monthRange(today(), startDay).from, 1);
+  items.push({ title: 'Monthly summary', body: 'Your monthly financial summary is ready.', at: at(nextMonth) });
+  await scheduleReminders(items);
+}
+
+export const currencyOf = (s: Record<string, string>) => (s.currency ?? 'INR') as Currency;
+export const startDayOf = (s: Record<string, string>) => Number(s.startDay ?? 1);
+export const thresholdsOf = (s: Record<string, string>) => (s.thresholds ?? '50,75,90,100').split(',').filter(Boolean).map(Number);
+export const useMoney = () => {
+  const settings = useStore((s) => s.settings);
+  return (n: number) => (settings.hideAmounts === '1' ? '••••' : formatMoney(n, currencyOf(settings)));
+};
+export { totals };
