@@ -1,0 +1,43 @@
+
+name: Build ExpenseFlow Android APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install dependencies
+        working-directory: expense2.2
+        run: npm ci
+
+      - name: Generate Android project
+        working-directory: expense2.2
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build APK
+        working-directory: expense2.2/android
+        run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ExpenseFlow-apk
+          path: expense2.2/android/app/build/outputs/apk/release/app-release.apk
