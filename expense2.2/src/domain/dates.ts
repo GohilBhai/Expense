@@ -42,3 +42,5 @@ export const shortDate = (s: string) => `${Number(s.slice(8))} ${MONTHS[Number(s
 export const longDate = (s: string) => `${shortDate(s)} ${s.slice(0, 4)}`;
 export const monthLabel = (s: string) => `${MONTHS[Number(s.slice(5, 7)) - 1]} ${s.slice(0, 4)}`;
 export const monthShort = (s: string) => MONTHS[Number(s.slice(5, 7)) - 1];
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+export const dayName = (s: string) => DAYS[fromISO(s).getDay()];

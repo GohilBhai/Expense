@@ -50,16 +50,48 @@ test('pick a date and time from the calendar, then find it in calendar view', as
   await press(await ui.findByLabelText('Choose month and year'));
   await press(ui.getByLabelText('Previous year'));
   await press(ui.getByText('Mar'));
-  await press(ui.getByLabelText(/^14 Mar /));
+  await press(ui.getByLabelText(/^\w+day 14 Mar /));
   await press(ui.getByText(/^\d{1,2}:\d{2} [AP]M$/));
   await press(ui.getByLabelText('Hour 7'));
   await press(ui.getByLabelText('Minute 45'));
   await press(ui.getByLabelText('Period PM'));
   await press(ui.getByText('Done'));
-  expect(ui.getByLabelText(/^Date and time: 14 Mar \d{4}, 7:45 PM$/)).toBeTruthy();
+  expect(ui.getByLabelText(/^Date and time: \w{3}, 14 Mar \d{4}, 7:45 PM$/)).toBeTruthy();
   await press(ui.getByLabelText('Travel'));
   await press(ui.getByText('Save'));
   const year = new Date().getFullYear() - 1;
   const saved = (await require('../src/state/store').useStore.getState().txns).find((x: any) => x.amount === 9900);
   expect([saved.date, saved.time]).toEqual([`${year}-03-14`, '19:45']);
 }, 30000);
+
+test('family member: add, record their expense, filter and report', async () => {
+  const ui = render(<App />);
+  const press = async (el: any) => act(async () => { fireEvent.press(el); await new Promise((r) => setTimeout(r, 20)); });
+  await press(await ui.findByLabelText('Account and settings'));
+  await press(await ui.findByText('Family members'));
+  await press(await ui.findByText('Add family member'));
+  fireEvent.changeText(await ui.findByLabelText('Name'), 'Asha');
+  fireEvent.changeText(ui.getByLabelText('Family group (optional, e.g. Parents)'), 'Parents');
+  await press(ui.getByText('Save member'));
+  await press(await ui.findByRole('button', { name: /^Asha, income/ }));
+  await press(await ui.findByText('Add entry'));
+  fireEvent.changeText(await ui.findByLabelText('Amount'), '777');
+  await press(ui.getByLabelText('Healthcare'));
+  await press(ui.getByText('Save'));
+  await waitFor(() => expect(ui.getByRole('button', { name: /^Asha, .*expenses ₹777.00/ })).toBeTruthy());
+  const state = require('../src/state/store').useStore.getState();
+  expect(state.txns.find((x: any) => x.amount === 77700).memberId).toBe(state.members[0].id);
+  await press(ui.getByText('Family PDF report'));
+  expect(await ui.findByText('Group: Parents')).toBeTruthy();
+}, 30000);
+
+test('one-tap theme switch flips between Clay Pop (light) and Obsidian Gold (dark)', async () => {
+
+  const ui = render(<App />);
+  const press = async (el: any) => act(async () => { fireEvent.press(el); });
+  // The device is in light mode in tests, so the first tap goes to dark.
+  await press(await ui.findByLabelText('Switch to dark theme'));
+  await waitFor(() => expect(ui.getByLabelText('Switch to light theme')).toBeTruthy());
+  await press(ui.getByLabelText('Switch to light theme'));
+  await waitFor(() => expect(ui.getByLabelText('Switch to dark theme')).toBeTruthy());
+});

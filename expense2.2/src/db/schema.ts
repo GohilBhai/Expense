@@ -28,6 +28,13 @@ export const MIGRATIONS: string[] = [
   CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   CREATE TABLE notifications (key TEXT PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, createdAt TEXT NOT NULL);
   `,
+  `
+  CREATE TABLE members (id TEXT PRIMARY KEY, name TEXT NOT NULL, groupName TEXT NOT NULL DEFAULT '',
+    color TEXT NOT NULL, archived INTEGER NOT NULL DEFAULT 0);
+  ALTER TABLE transactions ADD COLUMN memberId TEXT REFERENCES members(id);
+  ALTER TABLE recurring ADD COLUMN memberId TEXT REFERENCES members(id);
+  CREATE INDEX tx_member ON transactions(memberId, date);
+  `,
 ];
 
 const EXPENSE = [

@@ -5,8 +5,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useStore, useMoney, startDayOf } from '../state/store';
 import { AccountCards, TxnRow } from '../components/money';
-import { Button, Empty, Glass, IconButton, Progress, Screen, Txt } from '../components/ui';
-import { chartColors, gradients, useTheme } from '../theme';
+import { Button, Empty, Glass, IconButton, Progress, Row, Screen, Txt } from '../components/ui';
+import { useTheme, useToggleTheme } from '../theme';
 import { Donut, Pie3D } from '../components/three';
 import { accountBalances, budgetStatus, byCategory, totals } from '../domain/calc';
 import { addMonths, longDate, monthRange, today } from '../domain/dates';
@@ -15,8 +15,10 @@ import type { Nav } from '../navigation/types';
 export default function Home() {
   const nav = useNavigation<Nav>();
   const t = useTheme();
+  const toggleTheme = useToggleTheme();
+  const gradients = t.gradients;
   const money = useMoney();
-  const { txns, accounts, budgets, categories, settings } = useStore();
+  const { txns, accounts, budgets, categories, settings, members } = useStore();
   const [offset, setOffset] = useState(0);
   const start = startDayOf(settings);
   const range = monthRange(addMonths(monthRange(today(), start).from, offset), start);
@@ -29,11 +31,11 @@ export default function Home() {
   // Five largest, with the rest grouped so the pie always adds up to the month's total.
   const rest = spending.slice(5).reduce((n, c) => n + c.total, 0);
   const slices = [...spending.slice(0, 5).map((c) => ({ value: c.total, label: categories.find((x) => x.id === c.categoryId)?.name ?? '' })),
-    ...(rest ? [{ value: rest, label: 'Others' }] : [])].map((x, i) => ({ ...x, color: chartColors[i] }));
+    ...(rest ? [{ value: rest, label: 'Others' }] : [])].map((x, i) => ({ ...x, color: t.chart[i] }));
   const recent = txns.filter((x) => x.date >= range.from && x.date <= range.to).slice(0, 5);
 
   return (
-    <Screen title="Wallet" right={<IconButton icon="person-outline" label="Account and settings" onPress={() => nav.navigate('Menu')} />}>
+    <Screen title="Wallet" right={<View style={{ flexDirection: 'row', gap: 10 }}><IconButton icon={t.dark ? 'sunny-outline' : 'moon-outline'} label={t.dark ? 'Switch to light theme' : 'Switch to dark theme'} onPress={toggleTheme} /><IconButton icon="person-outline" label="Account and settings" onPress={() => nav.navigate('Menu')} /></View>}>
       <AccountCards onPress={() => nav.navigate('Accounts')} />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
         <IconButton icon="chevron-back" label="Previous month" onPress={() => setOffset(offset - 1)} />
@@ -46,9 +48,9 @@ export default function Home() {
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
           {([['Income', sum.income, gradients[1], 'arrow-down'], ['Expenses', sum.expense, gradients[0], 'arrow-up']] as const).map(([label, v, colors, icon]) => (
             <LinearGradient key={label} colors={colors} style={{ flex: 1, borderRadius: 18, padding: 12, boxShadow: `0px 4px 0px ${colors[0]}, inset 0px 2px 3px rgba(255,255,255,0.4)` }}>
-              <Ionicons name={icon} size={18} color="#fff" />
-              <Text style={{ color: '#fff', fontSize: 12 }}>{label}</Text>
-              <Text style={{ color: '#fff', fontSize: 16, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit>{money(v)}</Text>
+              <Ionicons name={icon} size={18} color={t.onCard} />
+              <Text style={{ color: t.onCard, fontSize: 12 }}>{label}</Text>
+              <Text style={{ color: t.onCard, fontSize: 16, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit>{money(v)}</Text>
             </LinearGradient>
           ))}
         </View>
@@ -64,7 +66,7 @@ export default function Home() {
         <Txt bold>Monthly budget</Txt>
         {status ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 10 }}>
-            <Donut percent={status.percent} color={status.percent >= 100 ? '#EF4444' : '#E0266F'}><Txt bold>{status.percent}%</Txt></Donut>
+            <Donut percent={status.percent} color={status.percent >= 100 ? '#EF4444' : t.accent}><Txt bold>{status.percent}%</Txt></Donut>
             <View style={{ flex: 1 }}>
               <Txt sub>{money(status.spent)} of {money(overall.amount)}</Txt>
               <Txt bold color={status.remaining < 0 ? t.error : t.success}>{status.remaining < 0 ? `${money(-status.remaining)} over` : `${money(status.remaining)} left`}</Txt>
@@ -84,6 +86,7 @@ export default function Home() {
           ))}
         </Glass>
       )}
+      <Row icon="people" iconColor="#7B5BE0" title="Family" subtitle={members.length ? 'Member-wise income, spending and reports' : 'Track each family member separately'} onPress={() => nav.navigate('Family')} />
       <Txt bold size={18} style={{ marginVertical: 10 }}>Recent transactions</Txt>
       {recent.length ? recent.map((x) => <TxnRow key={x.id} txn={x} onPress={() => nav.navigate('TxnForm', { id: x.id })} />)
         : <Empty text="Nothing recorded this month. Tap + to add your first entry." />}

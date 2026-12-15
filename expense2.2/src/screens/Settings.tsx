@@ -9,6 +9,7 @@ import { today } from '../domain/dates';
 import { createBackup, parseBackup, restoreBackup, toCsv } from '../services/backup';
 import { forgetFolder, pickText, shareText } from '../services/files';
 import { biometricsAvailable, hasPin, removePin, setPin, verifyPin } from '../services/security';
+import { updateLabel } from '../services/updates';
 import { requestPermission } from '../services/notify';
 import type { Nav, Routes } from '../navigation/types';
 
@@ -37,7 +38,7 @@ export function Menu() {
   const set = useSet();
   const [name, setName] = useState(settings.name ?? '');
   const links = [
-    ['card-outline', 'My accounts', 'Accounts'], ['grid-outline', 'Categories', 'Categories'], ['repeat-outline', 'Recurring', 'Recurring'],
+    ['people-outline', 'Family members', 'Family'], ['card-outline', 'My accounts', 'Accounts'], ['grid-outline', 'Categories', 'Categories'], ['repeat-outline', 'Recurring', 'Recurring'],
     ['notifications-outline', 'Notifications', 'Notifications'], ['shield-outline', 'Security', 'Security'], ['cloud-download-outline', 'Export, backup and restore', 'Backup'],
   ] as const;
   return (
@@ -120,7 +121,7 @@ export function Security() {
 export function Backup() {
   const back = useBack();
   const nav = useNavigation<Nav>();
-  const { txns, categories, accounts, db, mutate } = useStore();
+  const { txns, categories, accounts, members, db, mutate } = useStore();
   const restore = async () => {
     const json = await pickText();
     if (!json) return;
@@ -135,7 +136,7 @@ export function Backup() {
   return (
     <Screen title="Export and backup" right={back}>
       <Glass><Txt sub>Files are not encrypted. Anyone with the file can read your finances, so share it only with places you trust.</Txt></Glass>
-      <Button label="Export CSV" icon="grid-outline" onPress={() => shareText(`expenseflow-${today()}.csv`, toCsv(txns, categories, accounts), 'text/csv')} />
+      <Button label="Export CSV" icon="grid-outline" onPress={() => shareText(`expenseflow-${today()}.csv`, toCsv(txns, categories, accounts, members), 'text/csv')} />
       <Button label="Monthly report (PDF or Excel)" icon="document-outline" onPress={() => nav.navigate('ExportReport')} />
       <Button label="Create JSON backup" icon="cloud-upload-outline" onPress={async () => shareText(`expenseflow-backup-${today()}.json`, await createBackup(db!), 'application/json')} />
       <Button label="Restore from backup" kind="secondary" icon="cloud-download-outline" onPress={restore} />
@@ -144,12 +145,13 @@ export function Backup() {
 }
 
 const PAGES = {
-  about: ['About', 'ExpenseFlow 2.2.0\n\nAn offline personal expense tracker and budget manager.'],
-  privacy: ['Privacy policy', 'Your data is stored only on this phone. ExpenseFlow has no account, server, analytics, advertising or tracking, and the release build requests no internet permission.\n\nData leaves the app only when you export or share a file yourself. Exported files are not encrypted.\n\nAndroid cloud backup is disabled for this app. Uninstalling it, or using “Delete all data”, removes your records.\n\nNotifications and biometrics are optional and requested only when you turn them on. Biometric data stays with Android; the app only receives success or failure.'],
+  about: ['About', 'ExpenseFlow 2.4.0\n\nAn offline personal expense tracker and budget manager.'],
+  privacy: ['Privacy policy', 'Your data is stored only on this phone. ExpenseFlow has no account, server, analytics, advertising or tracking, and your records are never uploaded. The app uses the internet only to check Expo\'s update service for new versions of the app; that request includes technical details such as app version, platform and a random installation ID, and none of your financial data.\n\nData leaves the app only when you export or share a file yourself. Exported files are not encrypted.\n\nAndroid cloud backup is disabled for this app. Uninstalling it, or using “Delete all data”, removes your records.\n\nNotifications and biometrics are optional and requested only when you turn them on. Biometric data stays with Android; the app only receives success or failure.'],
   terms: ['Terms and conditions', 'ExpenseFlow is provided as is, without warranty. It is a record-keeping tool and does not give financial, tax or legal advice. You are responsible for checking your figures and keeping backups.'],
 };
 export function Info() {
   const back = useBack();
   const [title, body] = PAGES[useRoute<RouteProp<Routes, 'Info'>>().params.page];
-  return <Screen title={title} right={back}><Glass><Txt>{body}</Txt></Glass></Screen>;
+  const page = useRoute<RouteProp<Routes, 'Info'>>().params.page;
+  return <Screen title={title} right={back}><Glass><Txt>{body}</Txt>{page === 'about' && <Txt sub size={12} style={{ marginTop: 12 }}>{updateLabel()}</Txt>}</Glass></Screen>;
 }

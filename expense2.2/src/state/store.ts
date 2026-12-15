@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Account, Budget, Category, Db, Recurring, Txn } from '../db/types';
+import type { Account, Budget, Category, Db, Member, Recurring, Txn } from '../db/types';
 import * as repo from '../db/repo';
 import { migrate } from '../db/schema';
 import { budgetStatus, crossed, totals } from '../domain/calc';
@@ -11,7 +11,7 @@ import { notifyNow, scheduleReminders } from '../services/notify';
 interface State {
   ready: boolean;
   error: string | null;
-  txns: Txn[]; categories: Category[]; accounts: Account[]; budgets: Budget[]; recurring: Recurring[];
+  txns: Txn[]; categories: Category[]; accounts: Account[]; budgets: Budget[]; recurring: Recurring[]; members: Member[];
   settings: Record<string, string>;
   alerts: { key: string; title: string; body: string; createdAt: string }[];
   init(open: () => Promise<Db>): Promise<void>;
@@ -21,7 +21,7 @@ interface State {
 }
 
 export const useStore = create<State>((set, get) => ({
-  ready: false, error: null, db: null, txns: [], categories: [], accounts: [], budgets: [], recurring: [], settings: {}, alerts: [],
+  ready: false, error: null, db: null, txns: [], categories: [], accounts: [], budgets: [], recurring: [], members: [], settings: {}, alerts: [],
   async init(open) {
     try {
       const db = await open();
@@ -36,10 +36,10 @@ export const useStore = create<State>((set, get) => ({
   async mutate(fn) {
     const db = get().db!;
     await fn(db);
-    const [txns, categories, accounts, budgets, recurring, settings] = await Promise.all([
-      repo.listTxns(db), repo.listCategories(db), repo.listAccounts(db), repo.listBudgets(db), repo.listRecurring(db), repo.getSettings(db),
+    const [txns, categories, accounts, budgets, recurring, settings, members] = await Promise.all([
+      repo.listTxns(db), repo.listCategories(db), repo.listAccounts(db), repo.listBudgets(db), repo.listRecurring(db), repo.getSettings(db), repo.listMembers(db),
     ]);
-    set({ txns, categories, accounts, budgets, recurring, settings });
+    set({ txns, categories, accounts, budgets, recurring, settings, members });
     // Alerts must never make a successful save look like it failed.
     await refreshAlerts().catch(() => {});
   },

@@ -11,6 +11,8 @@ export interface Txn {
   id: string; type: TxType; amount: number; categoryId: string | null; accountId: string;
   toAccountId: string | null; description: string; notes: string; paymentMethod: string;
   date: string; time: string; recurringId: string | null; createdAt: string; updatedAt: string;
+  /** Family member; null or absent means the phone's owner. */
+  memberId?: string | null;
 }
 export interface Category { id: string; name: string; type: 'expense' | 'income'; icon: string; color: string; archived: number }
 export type AccountKind = 'cash' | 'bank' | 'savings' | 'credit' | 'debit' | 'wallet';
@@ -19,5 +21,6 @@ export interface Budget { id: string; period: 'monthly' | 'weekly' | 'custom'; c
 export interface Recurring {
   id: string; type: TxType; amount: number; categoryId: string | null; accountId: string; toAccountId: string | null;
   description: string; paymentMethod: string; frequency: 'daily' | 'weekly' | 'monthly' | 'yearly';
-  interval: number; startDate: string; count: number; active: number;
+  interval: number; startDate: string; count: number; active: number; memberId?: string | null;
 }
+export interface Member { id: string; name: string; groupName: string; color: string; archived: number }

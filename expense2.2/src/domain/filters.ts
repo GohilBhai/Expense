@@ -1,11 +1,12 @@
 import type { Category, Txn, TxType } from '../db/types';
 import { parseAmount, toDecimal } from './money';
+import { SELF } from './family';
 
 export interface Filters {
   query: string; type: TxType | ''; from: string; to: string; categoryId: string; accountId: string;
-  method: string; min: string; max: string; sort: 'new' | 'old' | 'high' | 'low';
+  method: string; memberId: string; min: string; max: string; sort: 'new' | 'old' | 'high' | 'low';
 }
-export const emptyFilters: Filters = { query: '', type: '', from: '', to: '', categoryId: '', accountId: '', method: '', min: '', max: '', sort: 'new' };
+export const emptyFilters: Filters = { query: '', type: '', from: '', to: '', categoryId: '', accountId: '', method: '', memberId: '', min: '', max: '', sort: 'new' };
 
 /** Input must be newest-first (as the repository returns it). */
 export function applyFilters(txns: Txn[], categories: Category[], f: Filters): Txn[] {
@@ -18,6 +19,7 @@ export function applyFilters(txns: Txn[], categories: Category[], f: Filters): T
     (!f.categoryId || t.categoryId === f.categoryId) &&
     (!f.accountId || t.accountId === f.accountId || t.toAccountId === f.accountId) &&
     (!f.method || t.paymentMethod === f.method) &&
+    (!f.memberId || (t.memberId ?? SELF) === f.memberId) &&
     (min === null || t.amount >= min) && (max === null || t.amount <= max) &&
     (!q || t.description.toLowerCase().includes(q) || t.notes.toLowerCase().includes(q) ||
       (names.get(t.categoryId ?? '') ?? '').includes(q) || toDecimal(t.amount).includes(q.replace(/,/g, ''))));

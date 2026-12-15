@@ -7,7 +7,7 @@ import { Empty, Glass, IconButton, Screen, Segmented, Txt } from '../components/
 import { LineChart, TxnRow } from '../components/money';
 import { byCategory, series, Span, totals } from '../domain/calc';
 import { addDays, addMonths, daysIn, fromISO, longDate, monthLabel, monthRange, today, weekRange, yearRange } from '../domain/dates';
-import { chartColors, useTheme } from '../theme';
+import { useTheme } from '../theme';
 import { Grow, Pie3D } from '../components/three';
 
 export default function Reports() {
@@ -59,7 +59,7 @@ export default function Reports() {
       {!cats.length && <Empty icon="pie-chart-outline" text="No data for this period." />}
       {cats.length > 0 && (
         <Glass>
-          <Pie3D data={cats.map((c, i) => ({ value: c.total, color: chartColors[i % chartColors.length], label: categories.find((x) => x.id === c.categoryId)?.name ?? '' }))}
+          <Pie3D data={cats.map((c, i) => ({ value: c.total, color: t.chart[i % t.chart.length], label: categories.find((x) => x.id === c.categoryId)?.name ?? '' }))}
             selected={cats.findIndex((c) => c.categoryId === picked)} onSelect={(i) => setPicked(cats[i].categoryId)} />
           <Txt sub size={12} style={{ textAlign: 'center' }}>Tap a slice to see its entries</Txt>
         </Glass>
@@ -72,7 +72,7 @@ export default function Reports() {
             <Pressable accessibilityRole="button" onPress={() => setPicked(picked === c.categoryId ? '' : c.categoryId)}>
               <Glass>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Txt bold>{cat?.name}</Txt><Txt bold>{money(c.total)} · {pct}%</Txt></View>
-                <View style={{ height: 12, marginTop: 8 }}><Grow to={pct}><View style={{ height: '100%', borderRadius: 6, backgroundColor: chartColors[i % chartColors.length], boxShadow: 'inset 0px 3px 2px rgba(255,255,255,0.45), inset 0px -3px 3px rgba(0,0,0,0.2)' }} /></Grow></View>
+                <View style={{ height: 12, marginTop: 8 }}><Grow to={pct}><View style={{ height: '100%', borderRadius: 6, backgroundColor: t.chart[i % t.chart.length], boxShadow: 'inset 0px 3px 2px rgba(255,255,255,0.45), inset 0px -3px 3px rgba(0,0,0,0.2)' }} /></Grow></View>
               </Glass>
             </Pressable>
             {picked === c.categoryId && inPeriod.filter((x) => x.categoryId === picked).slice(0, 20).map((x) => <TxnRow key={x.id} txn={x} />)}

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { from12h, MONTH_NAMES, monthGrid, prettyTime, to12h, WEEKDAYS } from '../domain/calendar';
-import { addDays, addMonths, longDate, nowTime, today } from '../domain/dates';
+import { addDays, addMonths, dayName, longDate, nowTime, today } from '../domain/dates';
 import { useTheme } from '../theme';
 import { Button, IconName, Sheet, Txt } from './ui';
 import { Press3D, useReducedMotion } from './three';
@@ -67,7 +67,7 @@ export function Calendar({ value, onSelect, marks, min, max }: { value: string; 
               const off = (!!min && d < min) || (!!max && d > max);
               return (
                 <Pressable key={d} disabled={off} style={c.cell} onPress={() => onSelect(d)}
-                  accessibilityRole="button" accessibilityLabel={longDate(d)} accessibilityState={{ selected: on, disabled: off }}>
+                  accessibilityRole="button" accessibilityLabel={`${dayName(d)} ${longDate(d)}`} accessibilityState={{ selected: on, disabled: off }}>
                   <View style={[c.day, on && { backgroundColor: t.accent }, !on && d === today() && { borderWidth: 1.5, borderColor: t.accent }]}>
                     <Txt size={14} bold={on} color={on ? t.onAccent : outside || off ? t.sub : t.text} style={{ opacity: outside || off ? 0.45 : 1 }}>{Number(d.slice(8))}</Txt>
                     <View style={c.dots}>{marks?.[d]?.map((color) => <View key={color} style={[c.dot, { backgroundColor: on ? t.onAccent : color }]} />)}</View>
@@ -132,7 +132,7 @@ export function DateField({ label, date, time, onChange, clearable, min, max }: 
   const [tm, setTm] = useState(time ?? nowTime());
   const [tab, setTab] = useState<'date' | 'time'>('date');
   const show = () => { setD(date || today()); setTm(time ?? nowTime()); setTab('date'); setOpen(true); };
-  const text = date ? (date === today() ? 'Today' : date === addDays(today(), -1) ? 'Yesterday' : longDate(date)) + (time ? `, ${prettyTime(time)}` : '') : 'Any date';
+  const text = date ? (date === today() ? 'Today' : date === addDays(today(), -1) ? 'Yesterday' : `${dayName(date).slice(0, 3)}, ${longDate(date)}`) + (time ? `, ${prettyTime(time)}` : '') : 'Any date';
   return (
     <View style={{ marginBottom: 14 }}>
       <Txt sub size={13} style={{ marginBottom: 6 }}>{label}</Txt>
@@ -154,6 +154,8 @@ export function DateField({ label, date, time, onChange, clearable, min, max }: 
             ))}
           </View>
         )}
+        {tab === 'date' && <Txt bold style={{ textAlign: 'center', marginBottom: 8 }}>{dayName(d || today())}, {longDate(d || today())}</Txt>}
+        {tab === 'date' && d !== today() && (!min || today() >= min) && (!max || today() <= max) && <Button label="Jump to today" kind="secondary" onPress={() => setD(today())} />}
         {tab === 'date' ? <Calendar value={d} onSelect={setD} min={min} max={max} /> : <TimeWheels value={tm} onChange={setTm} />}
         <View style={{ height: 12 }} />
         <Button label="Done" onPress={() => { onChange(d, tm); setOpen(false); }} />

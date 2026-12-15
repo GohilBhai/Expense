@@ -2,7 +2,7 @@
   "expo": {
     "name": "ExpenseFlow",
     "slug": "expenseflow",
-    "version": "2.2.0",
+    "version": "2.6.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -15,14 +15,13 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.expenseflow.app",
-      "versionCode": 4,
+      "versionCode": 8,
       "allowBackup": false,
       "permissions": [
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.USE_BIOMETRIC"
       ],
       "blockedPermissions": [
-        "android.permission.INTERNET",
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
@@ -30,6 +29,21 @@
       ]
     },
     "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "useLegacyPackaging": true,
+            "enableBundleCompression": true,
+            "buildArchs": [
+              "armeabi-v7a",
+              "arm64-v8a"
+            ]
+          }
+        }
+      ],
       "expo-sqlite",
       [
         "expo-secure-store",
@@ -49,6 +63,14 @@
           "imageWidth": 180
         }
       ]
-    ]
+    ],
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "enabled": true,
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    }
   }
 }

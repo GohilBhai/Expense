@@ -12,6 +12,7 @@ import { processRecurring } from './src/db/repo';
 import { today } from './src/domain/dates';
 import { hasPin } from './src/services/security';
 import { useTheme } from './src/theme';
+import { fetchUpdateQuietly } from './src/services/updates';
 import { Background, IconName, Txt } from './src/components/ui';
 import { ToastHost } from './src/components/toast';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
@@ -22,6 +23,7 @@ import Budgets from './src/screens/Budgets';
 import Reports from './src/screens/Reports';
 import { Accounts, Categories, Recurring } from './src/screens/Manage';
 import { Backup, Info, Menu, Notifications, Security } from './src/screens/Settings';
+import Family from './src/screens/Family';
 import ExportReport from './src/screens/ExportReport';
 import { Lock, Onboarding } from './src/screens/Gate';
 import type { Routes } from './src/navigation/types';
@@ -44,8 +46,8 @@ function Tabs() {
       <Tab.Screen name="Transactions" component={Transactions} options={{ tabBarIcon: icon('wallet-outline'), tabBarLabel: 'History' }} />
       <Tab.Screen name="Add" component={Nothing}
         options={{ tabBarLabel: () => null, tabBarAccessibilityLabel: 'Add transaction', tabBarIcon: () => (
-          <View style={{ width: 56, height: 56, borderRadius: 28, marginTop: 8, backgroundColor: '#C81765', alignItems: 'center', justifyContent: 'center', boxShadow: '0px 8px 18px rgba(184,18,90,0.35), inset 0px 2px 3px rgba(255,255,255,0.35)' }}>
-            <Ionicons name="add" size={30} color="#fff" />
+          <View style={{ width: 56, height: 56, borderRadius: 28, marginTop: 8, backgroundColor: t.cta[1], alignItems: 'center', justifyContent: 'center', boxShadow: `0px 8px 18px ${t.ctaShadow}, inset 0px 2px 3px rgba(255,255,255,0.45)` }}>
+            <Ionicons name="add" size={30} color={t.onCta} />
           </View>) }}
         listeners={({ navigation }) => ({ tabPress: (e) => { e.preventDefault(); navigation.navigate('TxnForm'); } })} />
       <Tab.Screen name="Budgets" component={Budgets} options={{ tabBarIcon: icon('speedometer-outline') }} />
@@ -68,6 +70,7 @@ function Root() {
       setCovered(state !== 'active');
       if (state === 'background') left.current = Date.now();
       if (state === 'active' && left.current) {
+        fetchUpdateQuietly();
         if (Date.now() - left.current > LOCK_AFTER_MS) hasPin().then((p) => p && setLocked(true));
         left.current = 0;
         if (useStore.getState().ready) mutate((db) => processRecurring(db, today())).catch(() => {});
@@ -95,6 +98,7 @@ function Root() {
           <Stack.Screen name="Notifications" component={Notifications} />
           <Stack.Screen name="Security" component={Security} />
           <Stack.Screen name="Backup" component={Backup} />
+          <Stack.Screen name="Family" component={Family} />
           <Stack.Screen name="ExportReport" component={ExportReport} />
           <Stack.Screen name="Info" component={Info} />
         </Stack.Navigator>

@@ -18,7 +18,7 @@ export function Lock({ onUnlock }: { onUnlock: () => void }) {
   useEffect(() => { if (biometric) bio().catch(() => {}); }, []);
   return (
     <Screen>
-      <View style={{ alignItems: 'center', marginVertical: 40 }}><Orb size={130} color="#E0266F" style={{ marginBottom: 16 }}><Ionicons name="lock-closed" size={52} color="#fff" /></Orb><Txt bold size={26}>ExpenseFlow is locked</Txt></View>
+      <View style={{ alignItems: 'center', marginVertical: 40 }}><Orb size={130} color={t.orbs[0]} style={{ marginBottom: 16 }}><Ionicons name="lock-closed" size={52} color={t.onCard} /></Orb><Txt bold size={26}>ExpenseFlow is locked</Txt></View>
       <Glass>
         <Input label="PIN" value={pin} onChangeText={setValue} secureTextEntry keyboardType="number-pad" maxLength={8} />
         {!!message && <Txt color={t.error} style={{ marginBottom: 8 }}>{message}</Txt>}
@@ -63,7 +63,7 @@ export function Onboarding() {
     <Screen title={['Welcome', 'Make it yours', 'Keep it private'][step]}>
       {step === 0 && (
         <Glass>
-          <View style={{ alignItems: 'center' }}><Orb size={150} color="#E0266F"><Ionicons name="wallet" size={68} color="#fff" /></Orb></View>
+          <View style={{ alignItems: 'center' }}><Orb size={150} color={t.orbs[0]}><Ionicons name="wallet" size={68} color={t.onCard} /></Orb></View>
           <Txt bold size={22} style={{ marginVertical: 12 }}>ExpenseFlow</Txt>
           {['Track expenses, income and transfers', 'Set budgets and get alerts', 'See clear charts and reports', 'Works offline. No account. No tracking.'].map((x) => <Txt key={x} style={{ marginBottom: 8 }}>✓ {x}</Txt>)}
         </Glass>

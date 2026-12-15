@@ -3,18 +3,26 @@ import { Alert, Animated, KeyboardAvoidingView, Modal as RNModal, Pressable, Scr
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { gradients, radius, space, useTheme } from '../theme';
+import { radius, space, useTheme } from '../theme';
+import { isEmojiIcon } from '../domain/icons';
 import { Grow, Orb, Press3D, raised, Rise, shade, useReducedMotion } from './three';
 
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
+
+/** A category icon: a built-in symbol, or an emoji the user chose. */
+export function CatIcon({ name, size, color }: { name: string; size: number; color: string }) {
+  return isEmojiIcon(name)
+    ? <Text allowFontScaling={false} style={{ fontSize: size * 0.95, lineHeight: size * 1.25, includeFontPadding: false }}>{name}</Text>
+    : <Ionicons name={name as IconName} size={size} color={color} />;
+}
 
 /** Soft studio backdrop for the raised surfaces. */
 export function Background({ children }: { children: React.ReactNode }) {
   const t = useTheme();
   return (
     <LinearGradient colors={t.bg} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }}>
-      <Orb size={260} color="#E0266F" style={{ position: 'absolute', right: -130, top: -90, opacity: 0.22 }} />
-      <Orb size={220} color="#14A3A8" style={{ position: 'absolute', left: -120, bottom: 40, opacity: 0.2 }} />
+      <Orb size={260} color={t.orbs[0]} style={{ position: 'absolute', right: -130, top: -90, opacity: t.dark ? 0.12 : 0.22 }} />
+      <Orb size={220} color={t.orbs[1]} style={{ position: 'absolute', left: -120, bottom: 40, opacity: t.dark ? 0.1 : 0.2 }} />
       {children}
     </LinearGradient>
   );
@@ -62,7 +70,7 @@ export function Txt({ children, sub, bold, size = 15, color, style, numberOfLine
 export function Button({ label, onPress, kind = 'primary', disabled, icon }: { label: string; onPress: () => unknown; kind?: 'primary' | 'secondary' | 'danger'; disabled?: boolean; icon?: IconName }) {
   const t = useTheme();
   const [busy, setBusy] = useState(false);
-  const color = kind === 'primary' ? '#FFFFFF' : kind === 'danger' ? t.error : t.accent;
+  const color = kind === 'primary' ? t.onCta : kind === 'danger' ? t.error : t.accent;
   return (
     <Press3D
       accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled || busy }}
@@ -74,8 +82,8 @@ export function Button({ label, onPress, kind = 'primary', disabled, icon }: { l
       }}
       style={{ marginBottom: space.m, opacity: disabled || busy ? 0.5 : 1 }}
     >
-      <LinearGradient colors={kind === 'primary' ? gradients[0] : [t.glassStrong, t.glass]}
-        style={[s.button, { boxShadow: kind === 'primary' ? '0px 8px 20px rgba(184,18,90,0.28), inset 0px 1px 2px rgba(255,255,255,0.35)' : `0px 6px 16px ${t.shadow}` }]}>
+      <LinearGradient colors={kind === 'primary' ? t.cta : [t.glassStrong, t.glass]}
+        style={[s.button, { boxShadow: kind === 'primary' ? `0px 10px 22px ${t.ctaShadow}, inset 0px 2px 3px rgba(255,255,255,0.45)` : `0px 6px 16px ${t.shadow}` }]}>
         {icon && <Ionicons name={icon} size={18} color={color} />}
         <Text style={{ color, fontWeight: '700', fontSize: 15 }}>{label}</Text>
       </LinearGradient>
@@ -105,12 +113,12 @@ export function Input({ label, big, ...props }: TextInputProps & { label: string
   );
 }
 
-export function Chips<T extends string>({ options, value, onChange, label }: { options: { value: T; label: string; icon?: IconName }[]; value: T; onChange: (v: T) => void; label?: string }) {
+export function Chips<T extends string>({ options, value, onChange, label, row }: { options: { value: T; label: string; icon?: IconName }[]; value: T; onChange: (v: T) => void; label?: string; row?: boolean }) {
   const t = useTheme();
   return (
     <View style={{ marginBottom: space.m }}>
       {label && <Txt sub size={13} style={{ marginBottom: 4 }}>{label}</Txt>}
-      <View style={s.wrap}>
+      <Line row={row}>
         {options.map((o) => {
           const on = o.value === value;
           return (
@@ -121,18 +129,25 @@ export function Chips<T extends string>({ options, value, onChange, label }: { o
             </Pressable>
           );
         })}
-      </View>
+      </Line>
     </View>
   );
 }
 
-export function Row({ icon, iconColor, title, subtitle, value, valueColor, onPress }: { icon: IconName; iconColor?: string; title: string; subtitle?: string; value?: string; valueColor?: string; onPress?: () => void }) {
+/** Either wraps onto more lines, or stays on one line that swipes sideways. */
+function Line({ row, children }: { row?: boolean; children: React.ReactNode }) {
+  return row
+    ? <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.s, paddingVertical: 4 }}>{children}</ScrollView>
+    : <View style={s.wrap}>{children}</View>;
+}
+
+export function Row({ icon, iconColor, title, subtitle, value, valueColor, onPress }: { icon: IconName | (string & {}); iconColor?: string; title: string; subtitle?: string; value?: string; valueColor?: string; onPress?: () => void }) {
   const t = useTheme();
   return (
     <Press3D onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={[title, subtitle, value].filter(Boolean).join(', ')}>
       <Glass still style={s.row}>
         <LinearGradient colors={[iconColor ?? t.accent, shade(iconColor ?? t.accent, -0.3)]} style={[s.rowIcon, { boxShadow: `0px 4px 8px ${t.shadow}` }]}>
-          <Ionicons name={icon} size={19} color="#fff" />
+          <CatIcon name={icon} size={19} color="#fff" />
         </LinearGradient>
         <View style={{ flex: 1 }}>
           <Txt numberOfLines={1}>{title}</Txt>
@@ -156,7 +171,7 @@ export function Progress({ percent }: { percent: number }) {
 
 export function Empty({ icon = 'sparkles-outline', text }: { icon?: IconName; text: string }) {
   const t = useTheme();
-  return <Glass style={{ alignItems: 'center', gap: 8, padding: space.xl }}><Orb size={72} color="#E0266F"><Ionicons name={icon} size={30} color="#fff" /></Orb><Txt sub style={{ textAlign: 'center' }}>{text}</Txt></Glass>;
+  return <Glass style={{ alignItems: 'center', gap: 8, padding: space.xl }}><Orb size={72} color={t.orbs[0]}><Ionicons name={icon} size={30} color={t.onCard} /></Orb><Txt sub style={{ textAlign: 'center' }}>{text}</Txt></Glass>;
 }
 
 export function Sheet({ visible, onClose, title, children }: { visible: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
@@ -217,7 +232,7 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
 }
 
 /** Large tappable icons, four to a row. */
-export function IconGrid({ options, value, onChange, label }: { options: { value: string; label: string; icon: IconName; color: string }[]; value: string; onChange: (v: string) => void; label: string }) {
+export function IconGrid({ options, value, onChange, label }: { options: { value: string; label: string; icon: string; color: string }[]; value: string; onChange: (v: string) => void; label: string }) {
   const t = useTheme();
   return (
     <View style={{ marginBottom: space.m }}>
@@ -228,7 +243,7 @@ export function IconGrid({ options, value, onChange, label }: { options: { value
           return (
             <Press3D key={o.value} style={{ width: '25%' }} onPress={() => onChange(o.value)} accessibilityRole="button" accessibilityLabel={o.label} accessibilityState={{ selected: on }}>
               <View style={[s.tile, on && { backgroundColor: t.glassStrong, borderColor: o.color, boxShadow: `0px 6px 16px ${t.shadow}` }]}>
-                <View style={[s.tileIcon, { backgroundColor: on ? o.color : `${o.color}22` }]}><Ionicons name={o.icon} size={22} color={on ? '#fff' : o.color} /></View>
+                <View style={[s.tileIcon, { backgroundColor: on ? o.color : `${o.color}22` }]}><CatIcon name={o.icon} size={22} color={on ? '#fff' : o.color} /></View>
                 <Txt size={11} bold={on} numberOfLines={1}>{o.label}</Txt>
               </View>
             </Press3D>

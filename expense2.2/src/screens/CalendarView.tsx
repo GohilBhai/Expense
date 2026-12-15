@@ -6,7 +6,7 @@ import { Calendar } from '../components/calendar';
 import { TxnRow } from '../components/money';
 import { Button, Empty, Glass, Txt } from '../components/ui';
 import { totals } from '../domain/calc';
-import { longDate, today } from '../domain/dates';
+import { dayName, longDate, today } from '../domain/dates';
 import { useTheme } from '../theme';
 import type { Nav } from '../navigation/types';
 
@@ -32,7 +32,7 @@ export default function CalendarView() {
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
       <Glass><Calendar value={day} onSelect={setDay} marks={marks} /></Glass>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginVertical: 8 }}>
-        <Txt bold size={17}>{longDate(day)}</Txt>
+        <Txt bold size={16}>{dayName(day)}, {longDate(day)}</Txt>
         <Txt size={13}><Txt size={13} color={t.success}>+{money(sum.income)}</Txt>  <Txt size={13} color={t.error}>-{money(sum.expense)}</Txt></Txt>
       </View>
       {list.map((x) => <TxnRow key={x.id} txn={x} onPress={() => nav.navigate('TxnForm', { id: x.id })} />)}

@@ -9,13 +9,14 @@ import { deleteTxn, newId, saveTxn, upsert, processRecurring } from '../db/repo'
 import { parseAmount, toDecimal } from '../domain/money';
 import { isValidDate, nowTime, today } from '../domain/dates';
 import { occurrence, Frequency } from '../domain/recurrence';
+import { everyone, SELF } from '../domain/family';
 import type { TxType } from '../db/types';
 import type { Nav, Routes } from '../navigation/types';
 
 export default function TxnForm() {
   const nav = useNavigation<Nav>();
   const params = useRoute<RouteProp<Routes, 'TxnForm'>>().params ?? {};
-  const { txns, categories, accounts, mutate } = useStore();
+  const { txns, categories, accounts, members, settings, mutate } = useStore();
   const found = txns.find((t) => t.id === params.id);
   const editing = !!found && !params.copy;
   const live = accounts.filter((a) => !a.archived || a.id === found?.accountId || a.id === found?.toAccountId);
@@ -30,6 +31,7 @@ export default function TxnForm() {
   const [method, setMethod] = useState(found?.paymentMethod ?? 'UPI');
   const [date, setDate] = useState(params.copy ? today() : found?.date ?? params.date ?? today());
   const [time, setTime] = useState(found?.time ?? nowTime());
+  const [memberId, setMember] = useState(params.memberId ?? found?.memberId ?? SELF);
   const [repeat, setRepeat] = useState<Frequency | ''>('');
   const [every, setEvery] = useState('1');
 
@@ -41,6 +43,7 @@ export default function TxnForm() {
     const base = {
       type, amount: minor, categoryId: type === 'transfer' ? null : categoryId || null, accountId,
       toAccountId: type === 'transfer' ? toAccountId || null : null, description: description.trim(), paymentMethod: method,
+      memberId: memberId === SELF ? null : memberId,
     };
     const recurringId = repeat ? newId() : found?.recurringId ?? null;
     const id = editing ? found.id : repeat ? `${recurringId}@${date}` : newId();
@@ -72,7 +75,9 @@ export default function TxnForm() {
       {!editing && <Segmented value={type} onChange={(v) => { setType(v); setCategory(''); }} options={[{ value: 'expense', label: 'Expense' }, { value: 'income', label: 'Income' }, { value: 'transfer', label: 'Transfer' }]} />}
       <Input label="Amount" big keyboardType="decimal-pad" placeholder="0.00" value={amount} onChangeText={setAmount} autoFocus={!found} />
       <DateField label="Date and time" date={date} time={time} onChange={(d, tm) => { setDate(d); setTime(tm); }} />
-      {type !== 'transfer' && <IconGrid label="Category" value={categoryId} onChange={setCategory} options={cats.map((c) => ({ value: c.id, label: c.name, icon: c.icon as IconName, color: c.color }))} />}
+      {members.length > 0 && <Chips label="Family member" value={memberId} onChange={setMember}
+        options={everyone(members, settings.name).filter((m) => !m.archived || m.id === found?.memberId).map((m) => ({ value: m.id, label: m.name }))} />}
+      {type !== 'transfer' && <IconGrid label="Category" value={categoryId} onChange={setCategory} options={cats.map((c) => ({ value: c.id, label: c.name, icon: c.icon, color: c.color }))} />}
       <Chips label={type === 'transfer' ? 'From account' : 'Account'} value={accountId} onChange={setAccount} options={accountOptions} />
       {type === 'transfer' && (accountOptions.length > 1
         ? <Chips label="To account" value={toAccountId} onChange={setTo} options={accountOptions.filter((a) => a.value !== accountId)} />

@@ -3,12 +3,15 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, PressableProps, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Stop } from 'react-native-svg';
 
-export const raised = (t: { glass: string; border: string; edge: string; shadow: string }) => ({
+/** Light: plump clay with an inner highlight. Dark: metal edge with a deep drop shadow. */
+export const raised = (t: { dark?: boolean; glass: string; border: string; edge: string; shadow: string }) => ({
   backgroundColor: t.glass,
   borderColor: t.border,
   borderWidth: 1,
-  boxShadow: `0px 2px 4px ${t.shadow}, 0px 14px 32px ${t.shadow}`,
-});
+  boxShadow: t.dark
+    ? `0px 14px 24px ${t.shadow}, inset 0px 1px 0px rgba(217,178,106,0.30)`
+    : `inset -3px -4px 9px rgba(124,92,255,0.10), inset 3px 3px 7px rgba(255,255,255,0.95), 0px 12px 22px ${t.shadow}`,
+})
 
 /** Lightens (+) or darkens (-) a #RRGGBB colour. */
 export function shade(hex: string, amount: number) {

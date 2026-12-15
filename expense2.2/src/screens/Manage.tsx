@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { useStore, useMoney } from '../state/store';
-import { Button, Chips, confirm, Empty, IconButton, IconName, Input, Row, Screen, Sheet, Txt } from '../components/ui';
+import { Pressable, View } from 'react-native';
+import { Button, CatIcon, Chips, confirm, Empty, IconButton, IconName, Input, Row, Screen, Segmented, Sheet, Txt } from '../components/ui';
+import { cleanEmoji, EMOJI_PALETTE, ICON_LIBRARY, isEmojiIcon } from '../domain/icons';
+import { useTheme } from '../theme';
 import { TxnRow } from '../components/money';
 import { archiveAccount, archiveCategory, newId, upsert } from '../db/repo';
 import { accountBalances, totals } from '../domain/calc';
@@ -55,7 +58,41 @@ export function Accounts() {
   );
 }
 
-const ICONS: IconName[] = ['restaurant', 'cart', 'car', 'bag-handle', 'film', 'medkit', 'school', 'home', 'flash', 'airplane', 'gift', 'paw', 'fitness', 'cafe', 'briefcase', 'cash'];
+/** Pick a built-in symbol or any emoji; the preview shows exactly what the category will look like. */
+export function IconPicker({ value, color, onChange }: { value: string; color: string; onChange: (icon: string) => void }) {
+  const t = useTheme();
+  const [tab, setTab] = useState<'icons' | 'emoji'>(isEmojiIcon(value) ? 'emoji' : 'icons');
+  const [typed, setTyped] = useState('');
+  const cell = (key: string, icon: string) => {
+    const on = icon === value;
+    return (
+      <Pressable key={key} accessibilityRole="button" accessibilityLabel={`Icon ${icon}`} accessibilityState={{ selected: on }} onPress={() => onChange(icon)}
+        style={{ width: '16.66%', aspectRatio: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: on ? color : 'transparent' }}>
+        <CatIcon name={icon} size={22} color={on ? '#fff' : t.text} />
+      </Pressable>
+    );
+  };
+  return (
+    <View style={{ marginBottom: 12 }}>
+      <Txt sub size={13} style={{ marginBottom: 6 }}>Icon</Txt>
+      <View style={{ alignItems: 'center', marginBottom: 10 }}>
+        <View accessibilityLabel="Selected icon" style={{ width: 64, height: 64, borderRadius: 22, backgroundColor: `${color}33`, alignItems: 'center', justifyContent: 'center' }}>
+          <CatIcon name={value} size={32} color={color} />
+        </View>
+      </View>
+      <Segmented value={tab} onChange={setTab} options={[{ value: 'icons', label: 'Icons' }, { value: 'emoji', label: 'Emoji' }]} />
+      {tab === 'icons'
+        ? <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{ICON_LIBRARY.map((i) => cell(i, i))}</View>
+        : (
+          <>
+            <Input label="Type or paste any emoji" value={typed} maxLength={16} placeholder="🙂"
+              onChangeText={(raw) => { setTyped(raw); const e = cleanEmoji(raw); if (e) onChange(e); }} />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{EMOJI_PALETTE.map((e) => cell(e, e))}</View>
+          </>
+        )}
+    </View>
+  );
+}
 const COLORS = ['#F97316', '#16A34A', '#0EA5E9', '#EC4899', '#8B5CF6', '#EF4444', '#CA8A04', '#64748B'];
 
 export function Categories() {
@@ -70,16 +107,17 @@ export function Categories() {
   return (
     <Screen title="Categories" right={back(nav)}>
       <Chips value={type} onChange={setType} options={[{ value: 'expense', label: 'Expense' }, { value: 'income', label: 'Income' }]} />
-      <Button label="Add category" icon="add" onPress={() => setEdit({ id: newId(), name: '', type, icon: ICONS[0], color: COLORS[0], archived: 0 })} />
-      {categories.filter((c) => c.type === type && !c.archived).map((c) => <Row key={c.id} icon={c.icon as IconName} iconColor={c.color} title={c.name} value={money(spent(c.id))} onPress={() => setEdit(c)} />)}
+      <Button label="Add category" icon="add" onPress={() => setEdit({ id: newId(), name: '', type, icon: ICON_LIBRARY[0], color: COLORS[0], archived: 0 })} />
+      {categories.filter((c) => c.type === type && !c.archived).map((c) => <Row key={c.id} icon={c.icon} iconColor={c.color} title={c.name} value={money(spent(c.id))} onPress={() => setEdit(c)} />)}
       <Sheet visible={!!edit} title="Category" onClose={() => setEdit(null)}>
         {edit && (
           <>
             <Input label="Name" value={edit.name} onChangeText={(name) => setEdit({ ...edit, name })} maxLength={30} />
-            <Chips label="Icon" value={edit.icon} onChange={(icon) => setEdit({ ...edit, icon })} options={ICONS.map((i) => ({ value: i as string, label: i.replace('-', ' '), icon: i }))} />
             <Chips label="Colour" value={edit.color} onChange={(color) => setEdit({ ...edit, color })} options={COLORS.map((c, i) => ({ value: c, label: ['Orange', 'Green', 'Blue', 'Pink', 'Purple', 'Red', 'Gold', 'Grey'][i] }))} />
+            <IconPicker value={edit.icon} color={edit.color} onChange={(icon) => setEdit({ ...edit, icon })} />
             <Button label="Save category" onPress={async () => {
               if (!edit.name.trim()) throw new Error('Enter a category name.');
+              if (!edit.icon) throw new Error('Choose an icon.');
               await mutate((db) => upsert(db, 'categories', { ...edit, name: edit.name.trim() }));
               setEdit(null);
             }} />

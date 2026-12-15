@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Account, Budget, Category, Db, Param, Recurring, Txn } from './types';
+import type { Account, Budget, Category, Db, Member, Param, Recurring, Txn } from './types';
 import { isValidDate, isValidTime, Range } from '../domain/dates';
 import { occurrence } from '../domain/recurrence';
 import { seed } from './schema';
@@ -16,6 +16,7 @@ export const txnSchema = z.object({
   description: text, notes: text, paymentMethod: text, date,
   time: z.string().refine(isValidTime, 'Enter a valid time (HH:MM)'),
   recurringId: z.string().nullable(), createdAt: z.string(), updatedAt: z.string(),
+  memberId: z.string().nullable().default(null),
 }).superRefine((t, ctx) => {
   if (t.type === 'transfer') {
     if (!t.toAccountId) ctx.addIssue({ code: 'custom', message: 'Choose a destination account' });
@@ -24,10 +25,11 @@ export const txnSchema = z.object({
 });
 
 const COLUMNS = {
+  members: ['id', 'name', 'groupName', 'color', 'archived'],
   accounts: ['id', 'name', 'kind', 'openingBalance', 'archived'],
   categories: ['id', 'name', 'type', 'icon', 'color', 'archived'],
-  recurring: ['id', 'type', 'amount', 'categoryId', 'accountId', 'toAccountId', 'description', 'paymentMethod', 'frequency', 'interval', 'startDate', 'count', 'active'],
-  transactions: ['id', 'type', 'amount', 'categoryId', 'accountId', 'toAccountId', 'description', 'notes', 'paymentMethod', 'date', 'time', 'recurringId', 'createdAt', 'updatedAt'],
+  recurring: ['id', 'type', 'amount', 'categoryId', 'accountId', 'toAccountId', 'description', 'paymentMethod', 'frequency', 'interval', 'startDate', 'count', 'active', 'memberId'],
+  transactions: ['id', 'type', 'amount', 'categoryId', 'accountId', 'toAccountId', 'description', 'notes', 'paymentMethod', 'date', 'time', 'recurringId', 'createdAt', 'updatedAt', 'memberId'],
   budgets: ['id', 'period', 'categoryId', 'amount', 'startDate', 'endDate'],
   settings: ['key', 'value'],
 } as const;
@@ -54,6 +56,14 @@ export const deleteTxn = (db: Db, id: string) => db.run('DELETE FROM transaction
 export const listTxns = (db: Db) => db.all<Txn>('SELECT * FROM transactions ORDER BY date DESC, time DESC, createdAt DESC');
 export const listCategories = (db: Db) => db.all<Category>('SELECT * FROM categories ORDER BY name');
 export const listAccounts = (db: Db) => db.all<Account>('SELECT * FROM accounts ORDER BY rowid');
+export const listMembers = (db: Db) => db.all<Member>('SELECT * FROM members ORDER BY groupName, name');
+/** Archived so their history stays; their recurring entries stop. */
+export async function archiveMember(db: Db, id: string) {
+  await db.transaction(async () => {
+    await db.run('UPDATE members SET archived=1 WHERE id=?', [id]);
+    await db.run('UPDATE recurring SET active=0 WHERE memberId=?', [id]);
+  });
+}
 export const listBudgets = (db: Db) => db.all<Budget>('SELECT * FROM budgets ORDER BY rowid');
 export const listRecurring = (db: Db) => db.all<Recurring>('SELECT * FROM recurring ORDER BY rowid');
 
@@ -101,7 +111,7 @@ export const setSetting = (db: Db, key: string, value: string) => upsert(db, 'se
 
 export async function wipe(db: Db) {
   await db.transaction(async () => {
-    for (const t of ['transactions', 'recurring', 'budgets', 'categories', 'accounts', 'settings', 'notifications'])
+    for (const t of ['transactions', 'recurring', 'budgets', 'categories', 'accounts', 'members', 'settings', 'notifications'])
       await db.run(`DELETE FROM ${t}`);
     await seed(db);
   });

@@ -14,10 +14,10 @@ const label = (v: string) => text(v, 'totalLabel');
 export function excelReport(r: Report, currency: Currency): Uint8Array {
   const n = r.rows.length, end = n + 1;
   const transactions: Sheet = {
-    name: 'Transactions', freeze: 1, landscape: true, widths: [14, 8, 10, 16, 18, 18, 18, 16, 36, 36], filter: n ? `A1:J${end}` : undefined,
+    name: 'Transactions', freeze: 1, landscape: true, widths: [14, 8, 10, 16, 18, 18, 18, 16, 36, 36, 18], filter: n ? `A1:K${end}` : undefined,
     rows: [
-      head('Date', 'Time', 'Type', 'Amount', 'Category', 'Account', 'To account', 'Payment method', 'Description', 'Notes'),
-      ...r.rows.map((t) => [date(t.date), text(t.time), text(t.type), money(t.amount), text(t.category), text(t.account), text(t.toAccount), text(t.method), text(t.description), text(t.notes)]),
+      head('Date', 'Time', 'Type', 'Amount', 'Category', 'Account', 'To account', 'Payment method', 'Description', 'Notes', 'Family member'),
+      ...r.rows.map((t) => [date(t.date), text(t.time), text(t.type), money(t.amount), text(t.category), text(t.account), text(t.toAccount), text(t.method), text(t.description), text(t.notes), text(t.member)]),
     ],
   };
   // Summary figures are live formulas over the Transactions sheet.
@@ -26,7 +26,7 @@ export function excelReport(r: Report, currency: Currency): Uint8Array {
   const summary: Sheet = {
     name: 'Summary', widths: [28, 22],
     rows: [
-      [text('ExpenseFlow monthly report', 'title')],
+      [text(`ExpenseFlow report: ${r.scopeName}`, 'title')],
       [text(`${longDate(r.range.from)} to ${longDate(r.range.to)} · ${currency}`, 'muted')],
       [],
       head('Measure', 'Value'),
@@ -73,5 +73,13 @@ export function excelReport(r: Report, currency: Currency): Uint8Array {
       ...(r.budgets.length ? [] : [[text('No monthly budget applies to this period.', 'muted')]]),
     ],
   };
-  return buildXlsx([summary, transactions, { name: 'Categories', freeze: 1, widths: [18, 24, 10, 18, 16], rows: categoryRows }, daily, accounts, budgets], CURRENCIES[currency].symbol.trim());
+  const family: Sheet = {
+    name: 'Family', freeze: 1, widths: [24, 18, 18, 18, 18, 18, 10],
+    rows: [
+      head('Member', 'Group', 'Income', 'Expenses', 'Net', 'Balance to date', 'Entries'),
+      ...r.family.map((m, i) => [text(m.name), text(m.group), money(m.income), money(m.expense), { v: m.savings / 100, s: 'money', f: `C${i + 2}-D${i + 2}` } as Cell, money(m.balance), { v: m.count, s: 'integer' } as Cell]),
+    ],
+  };
+  return buildXlsx([summary, transactions, { name: 'Categories', freeze: 1, widths: [18, 24, 10, 18, 16], rows: categoryRows }, daily,
+    ...(r.family.length ? [family] : []), ...(r.personal ? [] : [accounts, budgets])], CURRENCIES[currency].symbol.trim());
 }

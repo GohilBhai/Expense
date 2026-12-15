@@ -2,19 +2,21 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, LinearGradient as Grad, Path, Stop } from 'react-native-svg';
-import { gradients, useTheme } from '../theme';
+import { useTheme } from '../theme';
 import { Orb, Press3D, Rise } from './three';
 import { useMoney, useStore } from '../state/store';
 import { accountBalances } from '../domain/calc';
-import { longDate, today } from '../domain/dates';
+import { today } from '../domain/dates';
 import type { Txn } from '../db/types';
-import { IconName, Row, Txt } from './ui';
+import { Txt } from './ui';
+import { TxnCard, useLookup } from './txn';
 
 /** Swipeable glossy account cards with page dots. */
 export function AccountCards({ onPress }: { onPress: (id: string) => void }) {
   const { accounts, txns } = useStore();
   const money = useMoney();
   const t = useTheme();
+  const gradients = t.gradients;
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState(0);
   const list = accounts.filter((a) => !a.archived);
@@ -30,8 +32,8 @@ export function AccountCards({ onPress }: { onPress: (id: string) => void }) {
                 style={[s.card, { boxShadow: `0px 6px 0px ${gradients[i % gradients.length][0]}, 0px 14px 22px ${t.shadow}, inset 0px 2px 3px rgba(255,255,255,0.45)` }]}>
                 <Orb size={120} color={gradients[i % gradients.length][1]} style={{ position: 'absolute', right: -28, top: -34, opacity: 0.75 }} />
                 <Orb size={46} color="#F08A2C" style={{ position: 'absolute', right: 70, top: 62 }} />
-                <View><Text style={s.name}>{a.name}</Text><Text style={s.kind}>{a.kind.toUpperCase()}</Text></View>
-                <View><Text style={s.kind}>Balance</Text><Text style={s.balance} numberOfLines={1} adjustsFontSizeToFit>{money(balances[a.id])}</Text></View>
+                <View><Text style={[s.name, { color: t.onCard }]}>{a.name}</Text><Text style={[s.kind, { color: t.onCard }]}>{a.kind.toUpperCase()}</Text></View>
+                <View><Text style={[s.kind, { color: t.onCard }]}>Balance</Text><Text style={[s.balance, { color: t.onCard, textShadowColor: t.dark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.3)' }]} numberOfLines={1} adjustsFontSizeToFit>{money(balances[a.id])}</Text></View>
               </LinearGradient>
             </Rise>
           </Press3D>
@@ -45,19 +47,8 @@ export function AccountCards({ onPress }: { onPress: (id: string) => void }) {
 }
 
 export function TxnRow({ txn, onPress }: { txn: Txn; onPress?: () => void }) {
-  const { categories, accounts } = useStore();
-  const money = useMoney();
-  const t = useTheme();
-  const cat = categories.find((c) => c.id === txn.categoryId);
-  const acc = (id: string | null) => accounts.find((a) => a.id === id)?.name ?? '';
-  const title = txn.description || cat?.name || 'Transfer';
-  const sub = txn.type === 'transfer' ? `${acc(txn.accountId)} → ${acc(txn.toAccountId)}` : `${cat?.name} · ${acc(txn.accountId)}`;
-  const sign = txn.type === 'income' ? '+' : txn.type === 'expense' ? '-' : '';
-  return (
-    <Row icon={(cat?.icon ?? 'swap-horizontal') as IconName} iconColor={cat?.color ?? t.accent} title={title}
-      subtitle={`${sub} · ${longDate(txn.date)}`} value={sign + money(txn.amount)}
-      valueColor={txn.type === 'income' ? t.success : txn.type === 'expense' ? t.error : t.text} onPress={onPress} />
-  );
+  const lookup = useLookup();
+  return <TxnCard txn={txn} lookup={lookup} showDate onPress={onPress} />;
 }
 
 /** Smooth line with tap-to-inspect tooltip. */
