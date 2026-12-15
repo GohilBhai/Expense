@@ -8,6 +8,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
 
     steps:
       - name: Checkout repository
@@ -17,6 +18,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: expense2.2/package-lock.json
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -32,12 +35,42 @@ jobs:
         working-directory: expense2.2
         run: npx expo prebuild --platform android --no-install
 
+      - name: Configure Gradle memory
+        working-directory: expense2.2/android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("gradle.properties")
+          lines = path.read_text().splitlines()
+
+          keys = (
+              "org.gradle.jvmargs=",
+              "org.gradle.workers.max=",
+              "org.gradle.parallel="
+          )
+
+          lines = [
+              line for line in lines
+              if not line.startswith(keys)
+          ]
+
+          lines.extend([
+              "org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8",
+              "org.gradle.workers.max=2",
+              "org.gradle.parallel=false"
+          ])
+
+          path.write_text("\n".join(lines) + "\n")
+          PY
+
       - name: Build APK
         working-directory: expense2.2/android
-        run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+        run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon --max-workers=2
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ExpenseFlow-apk
           path: expense2.2/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
