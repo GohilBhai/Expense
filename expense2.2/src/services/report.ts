@@ -72,7 +72,7 @@ footer{margin-top:22px;padding-top:8px;border-top:1px solid #DCDAEC;color:#7A7F9
 const today = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const card = (name: string, value: string, note: string, cls = '') => `<div class="card ${cls}"><span>${name}</span><b>${value}</b><small>${note}</small></div>`;
 const wrap = (title: string, inner: string, generated: Date) => `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>${CSS}</style></head><body>${inner}<footer>Created on this device by ExpenseFlow on ${longDate(today(generated))}. This is a personal record, not a bank statement.</footer></body></html>`;
-const preparedFor = (r: { owner: string }) => r.owner ? `<div>Prepared for <b>${esc(r.owner)}</b></div>` : '';
+const preparedFor = (r: { owner: string; accountName?: string }) => (r.owner ? `<div>Prepared for <b>${esc(r.owner)}</b></div>` : '') + (r.accountName ? `<div>Account <b>${esc(r.accountName)}</b></div>` : '');
 const reportTitle = (r: Report) => r.personal ? `${esc(r.scopeName)}: report` : r.scope === 'family' ? 'Family report' : 'Financial report';
 
 /** The numbered sections of one period. `n` continues the numbering. */

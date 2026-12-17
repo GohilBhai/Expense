@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { Nav } from '../navigation/types';
-import { useStore, useMoney, startDayOf } from '../state/store';
+import { useStore, useMoney, useScope, startDayOf } from '../state/store';
+import { AccountScope } from '../components/AccountScope';
 import { Empty, Glass, IconButton, Screen, Segmented, Txt } from '../components/ui';
 import { LineChart, TxnRow } from '../components/money';
 import { byCategory, series, Span, totals } from '../domain/calc';
@@ -11,7 +12,8 @@ import { useTheme } from '../theme';
 import { Grow, Pie3D } from '../components/three';
 
 export default function Reports() {
-  const { txns, categories, settings } = useStore();
+  const { categories, settings } = useStore();
+  const { txns } = useScope();
   const money = useMoney();
   const nav = useNavigation<Nav>();
   const t = useTheme();
@@ -38,6 +40,7 @@ export default function Reports() {
 
   return (
     <Screen title="Statistic" right={<IconButton icon="download-outline" label="Export report" onPress={() => nav.navigate('ExportReport')} />}>
+      <AccountScope />
       <Segmented value={type} onChange={(v) => { setType(v); setPicked(''); }} options={[{ value: 'income', label: 'Income' }, { value: 'expense', label: 'Expense' }]} />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
         <IconButton icon="chevron-back" label="Previous period" onPress={() => move(-1)} />
@@ -80,15 +83,43 @@ export default function Reports() {
         );
       })}
       <Txt bold size={18} style={{ marginVertical: 10 }}>Last 6 months</Txt>
-      <Glass>
-        {history.map((h) => (
-          <View key={h.label} style={{ paddingVertical: 6 }}>
-            <Txt bold size={13}>{h.label}</Txt>
-            <Txt sub size={12}>In {money(h.income)} · Out {money(h.expense)}</Txt>
-            <Txt size={12} color={h.savings < 0 ? t.error : t.success}>Saved {money(h.savings)}</Txt>
-          </View>
-        ))}
-      </Glass>
+      <SixMonths history={history} />
     </Screen>
+  );
+}
+
+/** Six months side by side: income, spending and what was saved, with a bar showing each month's spending. */
+function SixMonths({ history }: { history: { label: string; income: number; expense: number; savings: number }[] }) {
+  const t = useTheme();
+  const money = useMoney();
+  const top = Math.max(1, ...history.map((h) => h.expense));
+  const sum = history.reduce((a, h) => ({ income: a.income + h.income, expense: a.expense + h.expense, savings: a.savings + h.savings }), { income: 0, expense: 0, savings: 0 });
+  const cell = (text: string, color?: string, bold?: boolean, flex = 1) => (
+    <Txt size={12} bold={bold} color={color} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ flex, textAlign: 'right' }}>{text}</Txt>
+  );
+  const head = (text: string, flex = 1) => <Txt sub size={11} bold style={{ flex, textAlign: 'right' }}>{text}</Txt>;
+  return (
+    <Glass still>
+      <View accessibilityRole="header" style={{ flexDirection: 'row', paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: t.border, gap: 6 }}>
+        <Txt sub size={11} bold style={{ flex: 1.15 }}>Month</Txt>{head('Income')}{head('Spent')}{head('Saved')}
+      </View>
+      {history.map((h, i) => (
+        <View key={h.label} accessible accessibilityLabel={`${h.label}: income ${money(h.income)}, spent ${money(h.expense)}, saved ${money(h.savings)}`}
+          style={{ paddingVertical: 9, backgroundColor: i % 2 ? 'transparent' : t.sheet, marginHorizontal: -6, paddingHorizontal: 6, borderRadius: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Txt bold size={12} style={{ flex: 1.15 }} numberOfLines={1}>{h.label}</Txt>
+            {cell(money(h.income), t.success)}{cell(money(h.expense), t.error)}{cell(money(h.savings), h.savings < 0 ? t.error : t.success, true)}
+          </View>
+          <View style={{ height: 5, borderRadius: 3, backgroundColor: t.border, marginTop: 6, overflow: 'hidden' }}>
+            <View style={{ height: 5, borderRadius: 3, width: `${Math.max(h.expense ? 3 : 0, Math.round((h.expense / top) * 100))}%`, backgroundColor: t.accent }} />
+          </View>
+        </View>
+      ))}
+      <View style={{ flexDirection: 'row', gap: 6, paddingTop: 10, marginTop: 4, borderTopWidth: 1, borderTopColor: t.border }}>
+        <Txt bold size={12} style={{ flex: 1.15 }}>Total</Txt>
+        {cell(money(sum.income), t.success, true)}{cell(money(sum.expense), t.error, true)}{cell(money(sum.savings), sum.savings < 0 ? t.error : t.success, true)}
+      </View>
+      <Txt sub size={11} style={{ marginTop: 8 }}>Bars show spending compared with the busiest month.</Txt>
+    </Glass>
   );
 }

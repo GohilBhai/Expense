@@ -4,7 +4,7 @@ import { accountBalances, byCategory, totals } from './calc';
 import { everyone, inScope, memberSummaries, SELF } from './family';
 import { addDays, daysIn, isValidDate, monthRange, Range } from './dates';
 
-export interface ReportInput { txns: Txn[]; categories: Category[]; accounts: Account[]; budgets: Budget[]; startDay: number; members?: Member[]; ownerName?: string; scope?: string }
+export interface ReportInput { txns: Txn[]; categories: Category[]; accounts: Account[]; budgets: Budget[]; startDay: number; members?: Member[]; ownerName?: string; scope?: string; accountName?: string }
 
 export const MAX_PERIODS = 36;
 
@@ -107,7 +107,7 @@ export function buildReport(input: ReportInput, range: Range) {
 
   const spendingDays = daily.filter((d) => d.expense > 0);
   return {
-    owner: input.ownerName ?? '', scope, scopeName, personal, family, range, days, summary, rows, daily, accounts: accountRows, budgets: budgetRows,
+    owner: input.ownerName ?? '', accountName: input.accountName ?? '', scope, scopeName, personal, family, range, days, summary, rows, daily, accounts: accountRows, budgets: budgetRows,
     expenses: group('expense'), incomes: group('income'),
     averageDaily: Math.round(summary.expense / days),
     savingsRate: summary.income ? summary.savings / summary.income : null,

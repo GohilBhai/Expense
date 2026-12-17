@@ -1,5 +1,12 @@
 # ExpenseFlow 2.6
 
+**New in 2.7:**
+- Calendar days in Add expense always stay on one line per week (7 columns).
+- Statistic: "Last 6 months" is now a table (Income / Spent / Saved, spending bars, totals).
+- Account switcher: pick "All accounts" or one account; Home, History, Budgets, Statistic, Family and Reports then show only that account.
+- Recurring: full screen to add, edit, pause, resume, skip, delete, with an optional end date and upcoming dates (database migration 3, additive).
+- History has a Table view: month blocks with subtotals and a grand total.
+
 **New in 2.6:**
 - **Custom category icons:** pick from 64 built-in icons or any emoji (Account > Categories > tap a category > Icon).
 - **Cleaner PDF** with numbered sections, "Prepared for" showing your name exactly as saved in Account, and a summary at the top.

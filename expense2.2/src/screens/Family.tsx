@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { startDayOf, useMoney, useStore } from '../state/store';
+import { startDayOf, useMoney, useScope, useStore } from '../state/store';
 import { Button, Chips, confirm, Empty, Glass, IconButton, Input, Screen, Sheet, Txt } from '../components/ui';
 import { TxnCard, useLookup } from '../components/txn';
 import { Donut, Orb, Press3D } from '../components/three';
@@ -19,7 +19,7 @@ export default function Family() {
   const t = useTheme();
   const money = useMoney();
   const lookup = useLookup();
-  const txns = useStore((s) => s.txns);
+  const { txns } = useScope();
   const members = useStore((s) => s.members);
   const settings = useStore((s) => s.settings);
   const mutate = useStore((s) => s.mutate);

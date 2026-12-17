@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { useMoney, useStore } from '../state/store';
+import { useMoney, useScope } from '../state/store';
 import { Calendar } from '../components/calendar';
 import { TxnRow } from '../components/money';
 import { Button, Empty, Glass, Txt } from '../components/ui';
@@ -15,7 +15,7 @@ export default function CalendarView() {
   const nav = useNavigation<Nav>();
   const t = useTheme();
   const money = useMoney();
-  const txns = useStore((s) => s.txns);
+  const { txns } = useScope();
   const [day, setDay] = useState(today());
   const marks = useMemo(() => {
     const out: Record<string, string[]> = {};

@@ -5,7 +5,9 @@ import { migrate } from '../db/schema';
 import { budgetStatus, crossed, totals } from '../domain/calc';
 import { addMonths, fromISO, monthRange, today } from '../domain/dates';
 import { Currency, formatMoney } from '../domain/money';
-import { occurrence } from '../domain/recurrence';
+import { occurrence, statusOf } from '../domain/recurrence';
+import { useMemo } from 'react';
+import { scopeTxns, validScope } from '../domain/accountScope';
 import { notifyNow, scheduleReminders } from '../services/notify';
 
 interface State {
@@ -68,8 +70,9 @@ async function refreshAlerts() {
   if (!enabled) return scheduleReminders([]);
   const at = (d: string) => { const x = fromISO(d); x.setHours(9, 0, 0, 0); return x; };
   // Lock-screen text deliberately carries no amounts.
-  const items = recurring.filter((r) => r.active).flatMap((r) =>
-    [0, 1, 2].map((i) => ({ title: 'Payment due', body: r.description || 'A recurring entry is due today', at: at(occurrence(r, r.count + i)) })));
+  const items = recurring.filter((r) => statusOf(r) === 'active').flatMap((r) =>
+    [0, 1, 2].map((i) => occurrence(r, r.count + i)).filter((d) => !r.endDate || d <= r.endDate)
+      .map((d) => ({ title: 'Payment due', body: r.description || 'A recurring entry is due today', at: at(d) })));
   const nextMonth = addMonths(monthRange(today(), startDay).from, 1);
   items.push({ title: 'Monthly summary', body: 'Your monthly financial summary is ready.', at: at(nextMonth) });
   await scheduleReminders(items);
@@ -83,3 +86,20 @@ export const useMoney = () => {
   return (n: number) => (settings.hideAmounts === '1' ? '••••' : formatMoney(n, currencyOf(settings)));
 };
 export { totals };
+
+/**
+ * The account the whole app is currently showing ('' = all accounts). Screens read their data from here,
+ * so one account's entries, totals, budgets and reports never mix with another's.
+ */
+export function useScope() {
+  const txns = useStore((s) => s.txns);
+  const accounts = useStore((s) => s.accounts);
+  const saved = useStore((s) => s.settings.activeAccount ?? '');
+  const scope = validScope(accounts, saved);
+  return useMemo(() => ({
+    scope,
+    txns: scopeTxns(txns, scope),
+    accounts: scope ? accounts.filter((a) => a.id === scope) : accounts,
+    account: accounts.find((a) => a.id === scope),
+  }), [txns, accounts, scope]);
+}

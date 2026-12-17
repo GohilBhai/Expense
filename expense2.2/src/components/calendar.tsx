@@ -7,6 +7,9 @@ import { useTheme } from '../theme';
 import { Button, IconName, Sheet, Txt } from './ui';
 import { Press3D, useReducedMotion } from './three';
 
+/** Seven days per row, always on a single line, whatever the screen width. */
+const weeksOf = (days: string[]) => Array.from({ length: Math.ceil(days.length / 7) }, (_, i) => days.slice(i * 7, i * 7 + 7));
+
 /** Month view. Swipe or use the arrows; tap the title to jump to any month or year. */
 export function Calendar({ value, onSelect, marks, min, max }: { value: string; onSelect: (d: string) => void; marks?: Record<string, string[]>; min?: string; max?: string }) {
   const t = useTheme();
@@ -60,9 +63,10 @@ export function Calendar({ value, onSelect, marks, min, max }: { value: string; 
         </View>
       ) : (
         <Animated.View style={{ opacity: slide.interpolate({ inputRange: [-1, 0, 1], outputRange: [0.2, 1, 0.2] }), transform: [{ translateX: slide.interpolate({ inputRange: [-1, 1], outputRange: [-48, 48] }) }] }}>
-          <View style={c.wrapDays}>{WEEKDAYS.map((d) => <View key={d} style={c.cell}><Txt sub size={12}>{d}</Txt></View>)}</View>
-          <View style={c.wrapDays}>
-            {monthGrid(year, month).map((d) => {
+          <View style={c.week}>{WEEKDAYS.map((d) => <View key={d} style={c.cell}><Txt sub size={12} numberOfLines={1}>{d}</Txt></View>)}</View>
+          {weeksOf(monthGrid(year, month)).map((days) => (
+          <View key={days[0]} style={c.week}>
+            {days.map((d) => {
               const on = d === value, outside = Number(d.slice(5, 7)) - 1 !== month;
               const off = (!!min && d < min) || (!!max && d > max);
               return (
@@ -76,6 +80,7 @@ export function Calendar({ value, onSelect, marks, min, max }: { value: string; 
               );
             })}
           </View>
+          ))}
         </Animated.View>
       )}
     </View>
@@ -172,8 +177,8 @@ const c = StyleSheet.create({
   yearRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
   pill: { width: '30%', minHeight: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  wrapDays: { flexDirection: 'row', flexWrap: 'wrap' },
-  cell: { width: `${100 / 7}%`, height: 46, alignItems: 'center', justifyContent: 'center' },
+  week: { flexDirection: 'row' },
+  cell: { flex: 1, height: 46, alignItems: 'center', justifyContent: 'center' },
   day: { width: 40, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   dots: { flexDirection: 'row', gap: 3, height: 5 },
   dot: { width: 5, height: 5, borderRadius: 3 },

@@ -3,7 +3,8 @@ import { Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
-import { useStore, useMoney, startDayOf } from '../state/store';
+import { useStore, useMoney, useScope, startDayOf } from '../state/store';
+import { AccountScope } from '../components/AccountScope';
 import { AccountCards, TxnRow } from '../components/money';
 import { Button, Empty, Glass, IconButton, Progress, Row, Screen, Txt } from '../components/ui';
 import { useTheme, useToggleTheme } from '../theme';
@@ -18,7 +19,8 @@ export default function Home() {
   const toggleTheme = useToggleTheme();
   const gradients = t.gradients;
   const money = useMoney();
-  const { txns, accounts, budgets, categories, settings, members } = useStore();
+  const { budgets, categories, settings, members } = useStore();
+  const { txns, accounts, account } = useScope();
   const [offset, setOffset] = useState(0);
   const start = startDayOf(settings);
   const range = monthRange(addMonths(monthRange(today(), start).from, offset), start);
@@ -36,6 +38,7 @@ export default function Home() {
 
   return (
     <Screen title="Wallet" right={<View style={{ flexDirection: 'row', gap: 10 }}><IconButton icon={t.dark ? 'sunny-outline' : 'moon-outline'} label={t.dark ? 'Switch to light theme' : 'Switch to dark theme'} onPress={toggleTheme} /><IconButton icon="person-outline" label="Account and settings" onPress={() => nav.navigate('Menu')} /></View>}>
+      <AccountScope />
       <AccountCards onPress={() => nav.navigate('Accounts')} />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
         <IconButton icon="chevron-back" label="Previous month" onPress={() => setOffset(offset - 1)} />
@@ -43,7 +46,7 @@ export default function Home() {
         <IconButton icon="chevron-forward" label="Next month" onPress={() => setOffset(offset + 1)} />
       </View>
       <Glass>
-        <Txt sub size={13}>Total balance</Txt>
+        <Txt sub size={13}>{account ? `${account.name} balance` : 'Total balance'}</Txt>
         <Txt bold size={30}>{money(balance)}</Txt>
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
           {([['Income', sum.income, gradients[1], 'arrow-down'], ['Expenses', sum.expense, gradients[0], 'arrow-up']] as const).map(([label, v, colors, icon]) => (

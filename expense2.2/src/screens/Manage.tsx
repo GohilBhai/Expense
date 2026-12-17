@@ -8,8 +8,7 @@ import { TxnRow } from '../components/money';
 import { archiveAccount, archiveCategory, newId, upsert } from '../db/repo';
 import { accountBalances, totals } from '../domain/calc';
 import { parseAmount, toDecimal } from '../domain/money';
-import { occurrence } from '../domain/recurrence';
-import { longDate, monthRange, today } from '../domain/dates';
+import { monthRange, today } from '../domain/dates';
 import type { Account, Category } from '../db/types';
 import { useNavigation } from '@react-navigation/native';
 import type { Nav } from '../navigation/types';
@@ -125,26 +124,6 @@ export function Categories() {
           </>
         )}
       </Sheet>
-    </Screen>
-  );
-}
-
-export function Recurring() {
-  const nav = useNavigation<Nav>();
-  const { recurring, categories, mutate } = useStore();
-  const money = useMoney();
-  return (
-    <Screen title="Recurring" right={back(nav)}>
-      <Button label="New recurring entry" icon="add" onPress={() => nav.navigate('TxnForm', { type: 'expense' })} />
-      <Txt sub style={{ marginBottom: 12 }}>Choose “Repeat” when adding a transaction. Due entries are recorded when you open the app.</Txt>
-      {!recurring.length && <Empty icon="repeat-outline" text="No recurring entries yet." />}
-      {recurring.map((r) => (
-        <Row key={r.id} icon={r.active ? 'repeat' : 'pause'}
-          title={r.description || categories.find((c) => c.id === r.categoryId)?.name || 'Transfer'}
-          subtitle={`${r.interval > 1 ? `Every ${r.interval} ${{ daily: 'days', weekly: 'weeks', monthly: 'months', yearly: 'years' }[r.frequency]}` : r.frequency[0].toUpperCase() + r.frequency.slice(1)} · ${r.active ? 'next ' + longDate(occurrence(r, r.count)) : 'stopped'}`}
-          value={money(r.amount)}
-          onPress={r.active ? () => confirm('Stop repeating?', 'Entries already recorded are kept.', 'Stop', () => mutate((db) => db.run('UPDATE recurring SET active=0 WHERE id=?', [r.id]))) : undefined} />
-      ))}
     </Screen>
   );
 }

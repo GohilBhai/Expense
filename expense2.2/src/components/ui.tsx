@@ -62,9 +62,9 @@ export function Glass({ children, style, still }: { children: React.ReactNode; s
   return still ? card : <Rise>{card}</Rise>;
 }
 
-export function Txt({ children, sub, bold, size = 15, color, style, numberOfLines }: { children: React.ReactNode; sub?: boolean; bold?: boolean; size?: number; color?: string; style?: object; numberOfLines?: number }) {
+export function Txt({ children, sub, bold, size = 15, color, style, numberOfLines, adjustsFontSizeToFit, minimumFontScale }: { children: React.ReactNode; sub?: boolean; bold?: boolean; size?: number; color?: string; style?: object; numberOfLines?: number; adjustsFontSizeToFit?: boolean; minimumFontScale?: number }) {
   const t = useTheme();
-  return <Text numberOfLines={numberOfLines} style={[{ color: color ?? (sub ? t.sub : t.text), fontSize: size, fontWeight: bold ? '700' : '400' }, style]}>{children}</Text>;
+  return <Text numberOfLines={numberOfLines} adjustsFontSizeToFit={adjustsFontSizeToFit} minimumFontScale={minimumFontScale} style={[{ color: color ?? (sub ? t.sub : t.text), fontSize: size, fontWeight: bold ? '700' : '400' }, style]}>{children}</Text>;
 }
 
 export function Button({ label, onPress, kind = 'primary', disabled, icon }: { label: string; onPress: () => unknown; kind?: 'primary' | 'secondary' | 'danger'; disabled?: boolean; icon?: IconName }) {

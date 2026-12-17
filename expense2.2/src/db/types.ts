@@ -21,6 +21,6 @@ export interface Budget { id: string; period: 'monthly' | 'weekly' | 'custom'; c
 export interface Recurring {
   id: string; type: TxType; amount: number; categoryId: string | null; accountId: string; toAccountId: string | null;
   description: string; paymentMethod: string; frequency: 'daily' | 'weekly' | 'monthly' | 'yearly';
-  interval: number; startDate: string; count: number; active: number; memberId?: string | null;
+  interval: number; startDate: string; count: number; active: number; memberId?: string | null; endDate?: string | null;
 }
 export interface Member { id: string; name: string; groupName: string; color: string; archived: number }

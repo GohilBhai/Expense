@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, LinearGradient as Grad, Path, Stop } from 'react-native-svg';
 import { useTheme } from '../theme';
 import { Orb, Press3D, Rise } from './three';
-import { useMoney, useStore } from '../state/store';
+import { useMoney, useScope, useStore } from '../state/store';
 import { accountBalances } from '../domain/calc';
 import { today } from '../domain/dates';
 import type { Txn } from '../db/types';
@@ -13,7 +13,7 @@ import { TxnCard, useLookup } from './txn';
 
 /** Swipeable glossy account cards with page dots. */
 export function AccountCards({ onPress }: { onPress: (id: string) => void }) {
-  const { accounts, txns } = useStore();
+  const { accounts, txns } = useScope();
   const money = useMoney();
   const t = useTheme();
   const gradients = t.gradients;

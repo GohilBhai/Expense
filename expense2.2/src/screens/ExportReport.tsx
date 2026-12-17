@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
-import { currencyOf, startDayOf, useMoney, useStore } from '../state/store';
+import { currencyOf, startDayOf, useMoney, useScope, useStore } from '../state/store';
+import { AccountScope } from '../components/AccountScope';
 import { Button, Chips, Empty, Glass, IconButton, Screen, Segmented, Txt } from '../components/ui';
 import { DateField } from '../components/calendar';
 import { showToast } from '../components/toast';
@@ -18,7 +19,8 @@ export default function ExportReport() {
   const nav = useNavigation<Nav>();
   const t = useTheme();
   const money = useMoney();
-  const { txns, categories, accounts, budgets, members, settings } = useStore();
+  const { categories, budgets, members, settings } = useStore();
+  const { txns, accounts, account } = useScope();
   const params = useRoute<RouteProp<Routes, 'ExportReport'>>().params;
   const [scope, setScope] = useState(params?.scope ?? '');
   const startDay = startDayOf(settings);
@@ -30,7 +32,7 @@ export default function ExportReport() {
   const [custom, setCustom] = useState(() => monthRange(today(), startDay));
   const [busy, setBusy] = useState('');
   const range = mode === 'month' ? monthRange(month, startDay) : custom;
-  const input = { txns, categories, accounts, budgets, startDay, members, ownerName: settings.name, scope };
+  const input = { txns, categories, accounts, budgets, startDay, members, ownerName: settings.name, scope, accountName: account?.name };
 
   // Rebuilt whenever the data or period changes, so exports are always current.
   const result = useMemo(() => {
@@ -69,6 +71,7 @@ export default function ExportReport() {
 
   return (
     <Screen title="Export report" right={<IconButton icon="arrow-back" label="Back" onPress={() => nav.goBack()} />}>
+      <AccountScope />
       <Segmented value={mode} onChange={setMode} options={[{ value: 'month', label: 'Month' }, { value: 'multi', label: 'Months' }, { value: 'range', label: 'Range' }]} />
       {members.length > 0 && <Chips label="Report for" value={scope} onChange={setScope} options={[
         { value: '', label: 'Overall' }, { value: 'family', label: 'Family-wise' },

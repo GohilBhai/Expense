@@ -1,13 +1,16 @@
 import React, { useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { Pressable, SectionList, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { startDayOf, useStore } from '../state/store';
+import { startDayOf, useScope, useStore } from '../state/store';
+import { AccountScope } from '../components/AccountScope';
 import { TxnCard, useLookup } from '../components/txn';
 import { Button, Chips, Empty, Glass, IconButton, Input, Screen, Segmented, Sheet, Txt } from '../components/ui';
 import { DateField } from '../components/calendar';
+import { TxnTable } from '../components/TxnTable';
 import CalendarView from './CalendarView';
 import { applyFilters, emptyFilters, Filters } from '../domain/filters';
 import { totals } from '../domain/calc';
+import { parseAmount } from '../domain/money';
 import { everyone } from '../domain/family';
 import { dayName, longDate, monthRange, today, weekRange, yearRange } from '../domain/dates';
 import type { Txn } from '../db/types';
@@ -17,7 +20,7 @@ type Period = 'all' | 'today' | 'week' | 'month' | 'year' | 'custom';
 
 export default function Transactions() {
   const nav = useNavigation<Nav>();
-  const txns = useStore((s) => s.txns);
+  const { txns } = useScope();
   const categories = useStore((s) => s.categories);
   const accounts = useStore((s) => s.accounts);
   const members = useStore((s) => s.members);
@@ -28,7 +31,7 @@ export default function Transactions() {
   const [f, setF] = useState<Filters>(emptyFilters);
   const [period, setPeriod] = useState<Period>('all');
   const [open, setOpen] = useState(false);
-  const [view, setView] = useState<'list' | 'calendar'>('list');
+  const [view, setView] = useState<'list' | 'table' | 'calendar'>('list');
   const set = useCallback((p: Partial<Filters>) => setF((x) => ({ ...x, ...p })), []);
   // Typing stays responsive while a long list re-filters behind it.
   const active = useDeferredValue(f);
@@ -55,6 +58,8 @@ export default function Transactions() {
   const extra = [f.accountId, f.method, f.min, f.max, f.sort === 'new' ? '' : f.sort].filter(Boolean).length;
   const filtered = !!(f.query || f.type || f.from || f.to || f.categoryId || f.memberId || extra);
   const people = everyone(members, owner);
+  const lo = parseAmount(f.min), hi = parseAmount(f.max);
+  const badRange = lo !== null && hi !== null && lo > hi;
 
   const header = (
     <View>
@@ -79,8 +84,12 @@ export default function Transactions() {
 
   return (
     <Screen title="Transactions" scroll={false} right={<IconButton icon="options-outline" label={`Filter and sort${extra ? `, ${extra} active` : ''}`} onPress={() => setOpen(true)} />}>
-      <Segmented value={view} onChange={setView} options={[{ value: 'list', label: 'List' }, { value: 'calendar', label: 'Calendar' }]} />
-      {view === 'calendar' ? <CalendarView /> : (
+      <AccountScope />
+      <Segmented value={view} onChange={setView} options={[{ value: 'list', label: 'List' }, { value: 'table', label: 'Table' }, { value: 'calendar', label: 'Calendar' }]} />
+      {view === 'calendar' ? <CalendarView /> : view === 'table' ? (
+        <TxnTable list={list} header={header} onPress={edit}
+          empty={<Empty icon="search-outline" text={txns.length ? 'No transactions match these filters.' : 'No transactions yet. Tap + to add one.'} />} />
+      ) : (
         <SectionList
           sections={sections}
           keyExtractor={(x) => x.id}
@@ -113,7 +122,9 @@ export default function Transactions() {
           <View style={{ flex: 1 }}><Input label="Max amount" keyboardType="decimal-pad" value={f.max} onChangeText={(max) => set({ max })} /></View>
         </View>
         <Chips label="Sort" value={f.sort} onChange={(sort) => set({ sort })} options={[{ value: 'new', label: 'Newest' }, { value: 'old', label: 'Oldest' }, { value: 'high', label: 'Highest' }, { value: 'low', label: 'Lowest' }]} />
-        <Button label="Show results" onPress={() => setOpen(false)} />
+        {badRange && <Txt size={12} color={t.error}>Min amount is higher than max amount, so nothing can match.</Txt>}
+        {filtered && <Button kind="secondary" label="Reset all filters" onPress={() => { setF(emptyFilters); setPeriod('all'); }} />}
+        <Button label={`Show ${list.length} ${list.length === 1 ? 'result' : 'results'}`} onPress={() => setOpen(false)} />
       </Sheet>
     </Screen>
   );

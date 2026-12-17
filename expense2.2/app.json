@@ -2,7 +2,7 @@
   "expo": {
     "name": "ExpenseFlow",
     "slug": "expenseflow",
-    "version": "2.6.0",
+    "version": "2.7.1",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -15,7 +15,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.expenseflow.app",
-      "versionCode": 8,
+      "versionCode": 10,
       "allowBackup": false,
       "permissions": [
         "android.permission.POST_NOTIFICATIONS",

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { useStore, useMoney, startDayOf } from '../state/store';
+import { useStore, useMoney, useScope, startDayOf } from '../state/store';
+import { AccountScope } from '../components/AccountScope';
 import { Button, Chips, confirm, Empty, Glass, IconButton, Input, Progress, Screen, Sheet, Txt } from '../components/ui';
 import { TxnRow } from '../components/money';
 import { budgetStatus } from '../domain/calc';
@@ -13,7 +14,8 @@ import { Donut } from '../components/three';
 import { DateField } from '../components/calendar';
 
 export default function Budgets() {
-  const { budgets, categories, txns, settings, mutate } = useStore();
+  const { budgets, categories, settings, mutate } = useStore();
+  const { txns } = useScope();
   const money = useMoney();
   const t = useTheme();
   const [edit, setEdit] = useState<Budget | null>(null);
@@ -41,6 +43,7 @@ export default function Budgets() {
 
   return (
     <Screen title="Budgets" right={<IconButton icon="add" label="Add budget" onPress={() => openForm()} />}>
+      <AccountScope />
       {!budgets.length && <Empty icon="wallet-outline" text="Set a spending limit to see your progress here." />}
       {budgets.map((b) => {
         const s = budgetStatus(b, txns, today(), start);

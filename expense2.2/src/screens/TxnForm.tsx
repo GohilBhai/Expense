@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
-import { useStore } from '../state/store';
+import { useScope, useStore } from '../state/store';
 import { Button, Chips, confirm, IconGrid, IconName, Input, Screen, Segmented, Txt, IconButton } from '../components/ui';
 import { DateField } from '../components/calendar';
 import { showToast } from '../components/toast';
@@ -17,6 +17,7 @@ export default function TxnForm() {
   const nav = useNavigation<Nav>();
   const params = useRoute<RouteProp<Routes, 'TxnForm'>>().params ?? {};
   const { txns, categories, accounts, members, settings, mutate } = useStore();
+  const { scope } = useScope();
   const found = txns.find((t) => t.id === params.id);
   const editing = !!found && !params.copy;
   const live = accounts.filter((a) => !a.archived || a.id === found?.accountId || a.id === found?.toAccountId);
@@ -24,7 +25,7 @@ export default function TxnForm() {
   const [type, setType] = useState<TxType>(found?.type ?? params.type ?? 'expense');
   const [amount, setAmount] = useState(found ? toDecimal(found.amount) : '');
   const [categoryId, setCategory] = useState(found?.categoryId ?? '');
-  const [accountId, setAccount] = useState(found?.accountId ?? live[0]?.id ?? '');
+  const [accountId, setAccount] = useState(found?.accountId ?? live.find((a) => a.id === scope)?.id ?? live[0]?.id ?? '');
   const [toAccountId, setTo] = useState(found?.toAccountId ?? '');
   const [description, setDescription] = useState(found?.description ?? '');
   const [notes, setNotes] = useState(found?.notes ?? '');

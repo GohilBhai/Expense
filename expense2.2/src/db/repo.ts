@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Account, Budget, Category, Db, Member, Param, Recurring, Txn } from './types';
 import { isValidDate, isValidTime, Range } from '../domain/dates';
-import { occurrence } from '../domain/recurrence';
+import { occurrence, resumeCount } from '../domain/recurrence';
 import { seed } from './schema';
 
 export const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -28,7 +28,7 @@ const COLUMNS = {
   members: ['id', 'name', 'groupName', 'color', 'archived'],
   accounts: ['id', 'name', 'kind', 'openingBalance', 'archived'],
   categories: ['id', 'name', 'type', 'icon', 'color', 'archived'],
-  recurring: ['id', 'type', 'amount', 'categoryId', 'accountId', 'toAccountId', 'description', 'paymentMethod', 'frequency', 'interval', 'startDate', 'count', 'active', 'memberId'],
+  recurring: ['id', 'type', 'amount', 'categoryId', 'accountId', 'toAccountId', 'description', 'paymentMethod', 'frequency', 'interval', 'startDate', 'count', 'active', 'memberId', 'endDate'],
   transactions: ['id', 'type', 'amount', 'categoryId', 'accountId', 'toAccountId', 'description', 'notes', 'paymentMethod', 'date', 'time', 'recurringId', 'createdAt', 'updatedAt', 'memberId'],
   budgets: ['id', 'period', 'categoryId', 'amount', 'startDate', 'endDate'],
   settings: ['key', 'value'],
@@ -90,7 +90,7 @@ export async function processRecurring(db: Db, upTo: string): Promise<number> {
   await db.transaction(async () => {
     for (const r of await db.all<Recurring>('SELECT * FROM recurring WHERE active=1')) {
       let n = r.count;
-      for (let d = occurrence(r, n); d <= upTo && n - r.count < 1000; d = occurrence(r, ++n)) {
+      for (let d = occurrence(r, n); d <= upTo && (!r.endDate || d <= r.endDate) && n - r.count < 1000; d = occurrence(r, ++n)) {
         const stamp = new Date().toISOString();
         await upsert(db, 'transactions', {
           ...r, id: `${r.id}@${d}`, notes: '', date: d, time: '09:00', recurringId: r.id, createdAt: stamp, updatedAt: stamp,
@@ -101,6 +101,42 @@ export async function processRecurring(db: Db, upTo: string): Promise<number> {
     }
   });
   return made;
+}
+
+export const recurringSchema = z.object({
+  id: z.string().min(1), type: z.enum(['expense', 'income', 'transfer']), amount,
+  categoryId: z.string().nullable(), accountId: z.string().min(1, 'Choose an account'), toAccountId: z.string().nullable(),
+  description: text, paymentMethod: text, frequency: z.enum(['daily', 'weekly', 'monthly', 'yearly']),
+  interval: z.number().int().min(1).max(365), startDate: date, count: z.number().int().min(0), active: z.number(),
+  memberId: z.string().nullable().default(null), endDate: date.nullable().default(null),
+}).superRefine((r, ctx) => {
+  if (r.type === 'transfer') {
+    if (!r.toAccountId) ctx.addIssue({ code: 'custom', message: 'Choose a destination account' });
+    else if (r.toAccountId === r.accountId) ctx.addIssue({ code: 'custom', message: 'Choose two different accounts' });
+  } else if (!r.categoryId) ctx.addIssue({ code: 'custom', message: 'Category is required' });
+});
+
+/** Saves a repeating entry, then records anything already due. Edits only affect entries not yet recorded. */
+export async function saveRecurring(db: Db, r: Recurring, upTo: string) {
+  const parsed = recurringSchema.safeParse(r);
+  if (!parsed.success) throw new Error(parsed.error.issues[0].message);
+  const rule = parsed.data;
+  if (rule.endDate && rule.endDate < occurrence(rule, rule.count)) throw new Error('The end date must be on or after the next date.');
+  await upsert(db, 'recurring', rule);
+  await processRecurring(db, upTo);
+}
+export async function setRecurringActive(db: Db, id: string, active: boolean, today: string) {
+  const r = (await db.all<Recurring>('SELECT * FROM recurring WHERE id=?', [id]))[0];
+  if (!r) return;
+  await db.run('UPDATE recurring SET active=?, count=? WHERE id=?', [active ? 1 : 0, active ? resumeCount(r, today) : r.count, id]);
+}
+export const skipRecurring = (db: Db, id: string) => db.run('UPDATE recurring SET count=count+1 WHERE id=?', [id]);
+/** Removes the rule only. Entries it already recorded stay, as ordinary transactions. */
+export async function deleteRecurring(db: Db, id: string) {
+  await db.transaction(async () => {
+    await db.run('UPDATE transactions SET recurringId=NULL WHERE recurringId=?', [id]);
+    await db.run('DELETE FROM recurring WHERE id=?', [id]);
+  });
 }
 
 export async function getSettings(db: Db): Promise<Record<string, string>> {

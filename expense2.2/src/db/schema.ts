@@ -35,6 +35,9 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE recurring ADD COLUMN memberId TEXT REFERENCES members(id);
   CREATE INDEX tx_member ON transactions(memberId, date);
   `,
+  `
+  ALTER TABLE recurring ADD COLUMN endDate TEXT;
+  `,
 ];
 
 const EXPENSE = [

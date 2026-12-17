@@ -17,7 +17,7 @@ const backupSchema = z.object({
   members: z.array(z.object({ id, name: z.string().min(1), groupName: z.string(), color: z.string().regex(/^#[0-9a-fA-F]{6}$/), archived: flag })).default([]),
   accounts: z.array(z.object({ id, name: z.string().min(1), kind: z.enum(['cash', 'bank', 'savings', 'credit', 'debit', 'wallet']), openingBalance: int, archived: flag })),
   categories: z.array(z.object({ id, name: z.string().min(1), type: z.enum(['expense', 'income']), icon: z.string(), color: z.string().regex(/^#[0-9a-fA-F]{6}$/), archived: flag })),
-  recurring: z.array(z.object({ id, type, amount: int.positive(), categoryId: id.nullable(), accountId: id, toAccountId: id.nullable(), description: z.string(), paymentMethod: z.string(), frequency: z.enum(['daily', 'weekly', 'monthly', 'yearly']), interval: int.positive(), startDate: day, count: int.min(0), active: flag, memberId: id.nullable().default(null) })),
+  recurring: z.array(z.object({ id, type, amount: int.positive(), categoryId: id.nullable(), accountId: id, toAccountId: id.nullable(), description: z.string(), paymentMethod: z.string(), frequency: z.enum(['daily', 'weekly', 'monthly', 'yearly']), interval: int.positive(), startDate: day, count: int.min(0), active: flag, memberId: id.nullable().default(null), endDate: day.nullable().default(null) })),
   transactions: z.array(txnSchema),
   budgets: z.array(z.object({ id, period: z.enum(['monthly', 'weekly', 'custom']), categoryId: id.nullable(), amount: int.positive(), startDate: day.nullable(), endDate: day.nullable() })
     .refine((b) => b.period !== 'custom' || (!!b.startDate && !!b.endDate && b.startDate <= b.endDate))),
