@@ -16,7 +16,7 @@ import type { Nav, Routes } from '../navigation/types';
 export default function TxnForm() {
   const nav = useNavigation<Nav>();
   const params = useRoute<RouteProp<Routes, 'TxnForm'>>().params ?? {};
-  const { txns, categories, accounts, members, settings, mutate } = useStore();
+  const { txns, categories, accounts, members, settings, mutate, saveEntry, removeEntry } = useStore();
   const { scope } = useScope();
   const found = txns.find((t) => t.id === params.id);
   const editing = !!found && !params.copy;
@@ -48,6 +48,17 @@ export default function TxnForm() {
     };
     const recurringId = repeat ? newId() : found?.recurringId ?? null;
     const id = editing ? found.id : repeat ? `${recurringId}@${date}` : newId();
+    const entry = {
+      ...base, id, notes: notes.trim(), date, time,
+      recurringId: params.copy ? (repeat ? recurringId : null) : recurringId,
+      createdAt: editing ? found.createdAt : stamp, updatedAt: stamp,
+    };
+    if (!repeat) {
+      await saveEntry(entry);
+      nav.goBack();
+      showToast(editing ? 'Changes saved' : 'Saved');
+      return;
+    }
     await mutate(async (db) => {
       await db.transaction(async () => {
         if (repeat) {
@@ -98,9 +109,9 @@ export default function TxnForm() {
           <Txt sub size={12} style={{ textAlign: 'center', marginBottom: 8 }}>Created {new Date(found.createdAt).toLocaleString()} · Updated {new Date(found.updatedAt).toLocaleString()}</Txt>
           <Button label="Duplicate" kind="secondary" icon="copy-outline" onPress={() => nav.replace('TxnForm', { id: found.id, copy: true })} />
           <Button label="Delete" kind="danger" icon="trash-outline" onPress={() => confirm('Delete transaction?', 'You can undo this for a few seconds.', 'Delete', async () => {
-            await mutate((db) => deleteTxn(db, found.id));
+            await removeEntry(found.id);
             nav.goBack();
-            showToast('Transaction deleted', { label: 'Undo', run: () => mutate((db) => saveTxn(db, found)) });
+            showToast('Transaction deleted', { label: 'Undo', run: () => saveEntry(found) });
           })} />
         </>
       )}

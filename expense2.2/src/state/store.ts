@@ -19,6 +19,9 @@ interface State {
   init(open: () => Promise<Db>): Promise<void>;
   /** Run a database change, then reload. Errors propagate to the caller. */
   mutate(fn: (db: Db) => Promise<unknown>): Promise<void>;
+  /** Fast path for one entry: validate and write it, then patch the list in memory instead of reloading every table. */
+  saveEntry(t: Txn): Promise<void>;
+  removeEntry(id: string): Promise<void>;
   db: Db | null;
 }
 
@@ -44,6 +47,20 @@ export const useStore = create<State>((set, get) => ({
     set({ txns, categories, accounts, budgets, recurring, settings, members });
     // Alerts must never make a successful save look like it failed.
     await refreshAlerts().catch(() => {});
+  },
+  async saveEntry(t) {
+    const db = get().db!;
+    await repo.saveTxn(db, t);
+    const rest = get().txns.filter((x) => x.id !== t.id);
+    const at = rest.findIndex((x) => (x.date + x.time + x.createdAt) < (t.date + t.time + t.createdAt));
+    rest.splice(at < 0 ? rest.length : at, 0, t);
+    set({ txns: rest });
+    void refreshAlerts().catch(() => {});
+  },
+  async removeEntry(id) {
+    await repo.deleteTxn(get().db!, id);
+    set({ txns: get().txns.filter((x) => x.id !== id) });
+    void refreshAlerts().catch(() => {});
   },
 }));
 
